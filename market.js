@@ -1,0 +1,67 @@
+"use strict";
+const marketPanel=(()=>{
+  const el=id=>document.getElementById(id);
+  const toggle=el("toggleMarket"),body=el("marketBody"),charts=el("marketCharts");
+  let symbol="both", period="15", dayKey, enabled=false, paused=false;
+  function close(){
+    charts.replaceChildren();
+    body.hidden=true;
+    toggle.textContent="เปิดกราฟ";
+    toggle.setAttribute("aria-expanded","false");
+  }
+  function widget(pair){
+    // Keep third-party charts in their own origin, separate from TradeGuard sign-in.
+    const box=document.createElement("div"), frame=document.createElement("iframe");
+    const head=document.createElement("div"), name=document.createElement("strong"), link=document.createElement("a");
+    const ticker="OANDA:"+pair;
+    name.textContent=pair==="XAUUSD"?"XAUUSD · ทอง":"XAGUSD · เงิน";
+    link.href="https://www.tradingview.com/chart/?symbol="+encodeURIComponent(ticker)+"&interval="+period;
+    link.textContent="TradingView ↗";
+    link.target="_blank";link.rel="noopener noreferrer nofollow";
+    head.append(name,link);
+    const config={autosize:true,width:"100%",height:"100%",symbol:ticker,interval:period,
+      timezone:"Asia/Bangkok",theme:"dark",style:"1",backgroundColor:"rgba(16,17,25,1)",
+      hide_top_toolbar:true,hide_side_toolbar:true,allow_symbol_change:false,
+      hide_volume:true,save_image:false,studies:["RSI@tv-basicstudies"],
+      support_host:"https://www.tradingview.com",utm_source:location.hostname,
+      utm_medium:"widget",utm_campaign:"advanced-chart"};
+    frame.title=pair+" "+period+" RSI 14";
+    frame.referrerPolicy="origin";
+    frame.src="https://www.tradingview-widget.com/embed-widget/advanced-chart/?locale=en#"+encodeURIComponent(JSON.stringify(config));
+    box.append(head,frame);
+    return box;
+  }
+  function draw(){
+    if(!enabled || paused)return;
+    body.hidden=false;
+    toggle.setAttribute("aria-expanded","true");
+    toggle.textContent="ปิดกราฟ";
+    const pairs=symbol==="both"?["XAUUSD","XAGUSD"]:[symbol];
+    charts.classList.toggle("dual",pairs.length===2);
+    charts.replaceChildren(...pairs.map(widget));
+  }
+  toggle.onclick=()=>body.hidden?draw():close();
+  for(const group of [el("markets"),el("periods")]){
+    for(const btn of group.children)btn.onclick=()=>{
+      if(btn.getAttribute("aria-pressed")==="true")return;
+      for(const other of group.children)other.setAttribute("aria-pressed",String(other===btn));
+      if(group.id==="markets")symbol=btn.value;else period=btn.value;
+      draw();
+    };
+  }
+  function update(ready,stopped,demo,key){
+    enabled=!stopped && (demo||ready);
+    if(!enabled || key!==dayKey || paused)close();
+    dayKey=key;
+    toggle.disabled=!enabled||paused;
+    el("marketStatus").textContent=stopped?"จบวันแล้ว · ปิดกราฟจนถึงรอบถัดไป":
+      !enabled?"เช็กความเสี่ยงให้ครบ 5 ข้อเพื่อเปิดกราฟ":
+      "TradingView · OANDA · RSI 14 · เวลาไทย"+(demo?" · ราคาอ้างอิงในโหมดทดลอง":"");
+  }
+  function pause(on){
+    paused=on;
+    if(on)close();
+    toggle.disabled=on||!enabled;
+  }
+  return {update,pause};
+})();

@@ -14,7 +14,9 @@
   <script src="performance.js?v=5" defer></script>
   <link rel="stylesheet" href="setups.css?v=8">
   <script src="setups.js?v=8" defer></script>
-  <script src="app.js?v=7" defer></script>
+  <link rel="stylesheet" href="market.css?v=9">
+  <script src="market.js?v=9" defer></script>
+  <script src="app.js?v=9" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -88,6 +90,21 @@
         <h2><svg class="icon"><use href="#ratio"/></svg>Risk : Reward</h2>
         <div><b id="rrValue"></b><span>ขึ้นไป</span></div>
       </article>
+    </section>
+    <section id="market" class="panel" aria-label="กราฟทองและเงิน TradingView">
+      <div class="marketHead">
+        <div><h2><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M3 3v18h18M6 14l4-5 4 3 7-8M16 4h5v5"/></svg>ทอง / เงิน · CFD</h2>
+        <p id="marketStatus">รอตรวจสถานะวันนี้</p></div>
+        <button id="toggleMarket" disabled aria-expanded="false" aria-controls="marketBody">เปิดกราฟ</button>
+      </div>
+      <div id="marketBody" hidden>
+        <div class="marketTools">
+          <div id="markets" role="group" aria-label="เลือกกราฟ"><button value="XAUUSD">ทอง</button><button value="XAGUSD">เงิน</button><button value="both" aria-pressed="true">คู่ SMT</button></div>
+          <div id="periods" role="group" aria-label="กรอบเวลาร่วม"><button value="5">M5</button><button value="15" aria-pressed="true">M15</button><button value="60">H1</button><button value="240">H4</button><button value="D">D1</button></div>
+        </div>
+        <div id="marketCharts"></div>
+        <p>ราคาอ้างอิง OANDA อาจต่างจากบัญชีจริง · เทียบ SMT ที่เวลาแท่งเดียวกัน การเลื่อนและซูมแต่ละกราฟแยกกัน · เลือก D1 เพื่อดู High/Low ของวันก่อนจากแท่งที่ปิดแล้ว</p>
+      </div>
     </section>
     <section id="gold" class="panel" aria-label="เช็กลิสต์ท่าเทรดทองคำ">
       <div class="goldHead">

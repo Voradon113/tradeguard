@@ -110,6 +110,7 @@
     const profit = money(R.takeProfit(p));
     const count = day.checks.filter(Boolean).length;
     document.body.dataset.state = phase;
+    marketPanel.update(ready,stopped,demo,session.key);
     if (!demo) $("demoLink").href="?demo=1&firm="+R.firmOf(p)+"&size="+R.sizeOf(p);
     $("date").dateTime = session.key;
     set("date",formatDay(session.key));
@@ -483,6 +484,7 @@
   }
   const cloud = startCloud(storageKey, (data, locked) => {
     blocked = locked;
+    marketPanel.pause(locked);
     for (const id of ["editPlan","sizePicker","gold","checks","discipline","recordButtons","stopped","historyButton"]) $(id).inert = locked;
     if (data !== undefined) {
       online = data !== null;
