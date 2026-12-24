@@ -7,11 +7,12 @@
   <meta name="robots" content="noindex,nofollow">
   <title>TradeGuard • เช็กลิสต์ก่อนเทรด</title>
   <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
-  <link rel="stylesheet" href="style.css?v=3">
-  <script src="plan.js?v=4" defer></script>
+  <link rel="stylesheet" href="style.css?v=5">
+  <script src="plan.js?v=5" defer></script>
   <script src="supabase.js" defer></script>
   <script src="cloud.js" defer></script>
-  <script src="app.js?v=4" defer></script>
+  <script src="performance.js?v=5" defer></script>
+  <script src="app.js?v=5" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -131,6 +132,11 @@
             <span>แพ้ <b id="losses" class="red">0</b></span>
           </div>
         </div>
+        <div class="discipline" id="discipline">
+          <button id="arm" aria-haspopup="dialog"><svg class="icon"><use href="#shield"/></svg>โหมดฝึกวินัย · วันละ 1 ไม้</button>
+          <p id="guardNote" hidden></p>
+          <button id="endDay" aria-haspopup="dialog">พอวันนี้</button>
+        </div>
         <div id="recordButtons">
           <div class="pair">
             <button class="action win" id="winButton" aria-haspopup="dialog" disabled><svg class="icon"><use href="#up"/></svg>ชนะ</button>
@@ -147,12 +153,52 @@
         </div>
       </section>
     </div>
+    <section class="panel perf" aria-labelledby="perfTitle">
+      <div class="perfTop">
+        <h2 id="perfTitle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M6 15l5-6 4 3 6-8"/></svg>ผลการเทรด</h2>
+        <div id="ranges" role="group" aria-label="ช่วงเวลา">
+          <button value="7">7 วัน</button><button value="30" aria-pressed="true">30 วัน</button><button value="90">90 วัน</button><button value="0">ทั้งหมด</button>
+        </div>
+      </div>
+      <div class="perfStats">
+        <div><span>กำไรขาดทุนสุทธิ</span><b id="curveNet"></b></div>
+        <div><span>อัตราชนะ</span><b id="curveRate"></b></div>
+        <div><span>วันที่ดีที่สุด</span><b id="curveBest"></b></div>
+        <div><span>จำนวนไม้</span><b id="curveCount"></b></div>
+      </div>
+      <div id="chartLegend"><span>ยอดสะสม</span><span>กำไรรายวัน</span><span>ขาดทุนรายวัน</span></div>
+      <div id="plot" hidden>
+        <svg id="curve" role="img" aria-label="ยอดสะสมและกำไรขาดทุนรายวัน"></svg>
+        <input id="scrub" type="range" aria-label="เลือกวันดูผลเทรด" min="0" step="1">
+        <div id="hoverCard" hidden></div>
+      </div>
+      <div id="noData" hidden>
+        <p id="noDataText"></p>
+        <div id="guideBars"></div>
+      </div>
+      <p id="curveFoot"></p>
+    </section>
     <footer>
       <span><svg class="icon"><use href="#info"/></svg><span id="planNote"></span></span>
       <span><svg class="icon"><use href="#clock"/></svg><span id="nextSession"></span></span>
     </footer>
   </main>
 
+  <dialog id="guardDialog" aria-labelledby="guardTitle">
+    <form id="guardForm">
+      <div class="dialog-title"><h2 id="guardTitle">ฝึกวินัย · 1 ไม้วันนี้</h2><button type="button" class="close" aria-label="ปิด"><svg class="icon"><use href="#close"/></svg></button></div>
+      <p class="help" id="guardSummary"></p>
+      <label>เงื่อนไขเข้าไม้<input name="signal" maxlength="120" required placeholder="ต้องเห็นอะไรจึงเข้าได้"></label>
+      <label>เงื่อนไขยกเลิก<input name="cancelAt" maxlength="120" required placeholder="ถ้าเกิดอะไรจะไม่เข้า หรือยอมออก"></label>
+      <p class="help">ตั้งขีดจำกัดบนแพลตฟอร์มจริงก่อนเสมอ เว็บนี้ล็อกได้เฉพาะแผนและการบันทึก หลังยืนยันต้องเช็กใหม่ทั้ง 5 ข้อ แก้แผนไม่ได้จนถึงรอบถัดไป แม้ไม้แรกเท่าทุนก็จบวัน</p>
+      <button type="submit" class="action primary">ล็อกแผนวันนี้ · ไม่เกิน 1 ไม้</button>
+    </form>
+  </dialog>
+  <dialog id="endDialog" aria-labelledby="endTitle">
+    <div class="dialog-title"><h2 id="endTitle">จบวันเทรดนี้เลยไหม</h2><button type="button" class="close" aria-label="ปิด"><svg class="icon"><use href="#close"/></svg></button></div>
+    <p class="help">บันทึกผลที่มีให้ครบก่อนยืนยัน เว็บจะหยุดรับไม้ใหม่จนถึงรอบถัดไป โดยไม่เพิ่มผลแพ้หรือเท่าทุน คุณยังต้องตรวจสถานะและหยุดส่งคำสั่งบนแพลตฟอร์มเอง</p>
+    <button id="confirmEnd" class="action primary">ยืนยันจบวันนี้</button>
+  </dialog>
   <dialog id="accountDialog" aria-labelledby="accountTitle">
     <div class="dialog-title"><h2 id="accountTitle">ซิงก์ข้ามอุปกรณ์</h2><button class="close" aria-label="ปิด"><svg class="icon"><use href="#close"/></svg></button></div>
     <p id="accountHelp" class="help">ใช้บัญชี TradeGuard เดียวกันบนมือถือและคอม ข้อมูลเดิมในเครื่องจะแยกไว้จนกว่าคุณจะเลือกนำเข้า</p>
@@ -190,6 +236,7 @@
         <label>เป้ากำไรต่อวัน ($)<input name="goal" type="number" inputmode="decimal" step="0.01" min="0.01" required></label>
         <label>Max Trades ต่อวัน<input name="trades" type="number" inputmode="numeric" step="1" min="1" required></label>
         <label>Max Contracts (/MGC)<input name="contracts" type="number" inputmode="numeric" step="1" min="1" required></label>
+        <div id="goldField" hidden>เพดาน XAUUSD ต่อไม้<output id="goldLimit"></output></div>
         <label>จำนวนพอร์ตทั้งหมด<input name="accounts" type="number" inputmode="numeric" step="1" min="1" required></label>
       </fieldset>
       <p id="planError" class="error" role="alert" hidden></p>

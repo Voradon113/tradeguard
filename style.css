@@ -376,3 +376,47 @@ button.account:hover,#resetPreset:hover{color:white}
 #rulesLink{color:#cfc0ff;font-size:13px}
 #sizes button{min-width:0}
 @media(max-width:410px){#sizes button{font-size:13px}#sizes{gap:4px}}
+
+#goldField{font-size:14px;color:#d8d1eb}
+#goldLimit{display:block;padding:10px 12px;background:#eac17510;border:1px solid #eac17544;border-radius:9px;margin-top:5px;color:#f3cd87;font-weight:700}
+.perf{margin-top:var(--gap);padding-bottom:18px;background:radial-gradient(ellipse at top left,#261f393d,transparent 55%),var(--panel);font-variant-numeric:tabular-nums}
+.perfTop,#ranges,#chartLegend,.perfStats{display:flex;align-items:center;gap:12px}
+.perfTop{justify-content:space-between;flex-wrap:wrap}
+#ranges{border-radius:11px;background:#0f1017;padding:4px;gap:3px}
+#ranges button{padding:6px 14px;color:#a7a9bc;border-radius:8px;font-size:14px;justify-content:center}
+#ranges button[aria-pressed=true]{background:#352b50;color:#d8c6ff}
+.perfStats{margin:22px 0;display:grid;grid-template-columns:1.2fr 1fr 1fr .7fr}
+.perfStats span,#chartLegend,#curveFoot,#noDataText{color:#aeb1c6;font-size:14px}
+.perfStats b{display:block;letter-spacing:-.04em;font-size:clamp(22px,2.1vw,32px);overflow-wrap:anywhere}
+#chartLegend{gap:18px;flex-wrap:wrap;margin:8px 0 15px}
+#chartLegend span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--green);margin-right:7px}
+#chartLegend span:first-child:before{height:3px;width:17px;background:var(--series,#50e2bf);vertical-align:middle}
+#chartLegend span:last-child:before{background:var(--red)}
+#plot{position:relative;touch-action:pan-y}
+#curve{display:block;width:100%;height:302px;overflow:visible}
+#curve text{fill:#9fa4ba;font-size:12px}
+#scrub{position:absolute;top:0;height:100%;margin:0;opacity:0;pointer-events:none}
+#plot:focus-within{outline:1px solid #a389ec}
+#hoverCard{position:absolute;top:14px;background:#10111bf5;border:1px solid #554476;padding:10px 13px;border-radius:11px;font-size:13px;white-space:pre-line;pointer-events:none;line-height:1.8;box-shadow:0 6px 18px #0004}
+#curveFoot{margin-top:15px;font-size:13px}
+#noData{padding:16px;border-radius:14px;background:#101119}
+#guideBars>div{display:grid;grid-template-columns:30px 1fr auto;gap:12px;align-items:center;margin-top:13px}
+#guideBars>div>div{height:10px;background:#232530;border-radius:7px}
+#guideBars i{display:block;height:100%;border-radius:7px;background:linear-gradient(90deg,transparent -55%,currentColor)}
+#guideBars strong{min-width:72px;text-align:right}
+@media(max-width:700px){
+ .perfStats{grid-template-columns:1fr 1fr;margin:16px 0}
+ #ranges{width:100%}
+ #ranges button{padding:6px 0;flex:1;font-size:13px}
+ #chartLegend{font-size:12px;gap:9px}
+ #curve text{font-size:10px}
+ #guideBars>div{gap:5px}
+ #noData{padding:12px}
+}
+.discipline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0;font-size:14px}
+#arm,#endDay{border:1px solid #4b4069;color:#d5bfff;background:#272139;border-radius:10px;justify-content:center;padding:8px 10px;gap:6px;min-height:41px}
+#arm{flex:1}
+#endDay{background:#22232d;border-color:#414251;color:#ddddeb}
+#guardNote{white-space:pre-line;overflow-wrap:anywhere;color:#d6c5ff;flex:1;min-width:140px}
+#guardForm label{display:block;margin-top:12px}
+@media(max-width:410px){.discipline{font-size:13px;gap:6px}#arm,#endDay{padding:7px}#arm .icon{display:none}}

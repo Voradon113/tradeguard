@@ -127,8 +127,18 @@
     set("ddValue",(R.firmOf(p)==="combine" ? "DD เริ่มต้น " : "จาก DD ") + money(p.dd));
     set("pdll",money(p.limit));
     set("pdpt",money(p.goal));
-    set("maxTrades",p.trades+" ครั้ง");
-    set("maxContracts",R.firmOf(p)==="ftmo"?"ล็อตตาม SL":p.contracts+" MGC");
+    set("maxTrades",(day.guard?1:p.trades)+" ครั้ง");
+    $("arm").hidden=stopped || !!day.guard || day.trades.length>0;
+    $("endDay").hidden=stopped;
+    $("discipline").hidden=stopped && !day.guard;
+    $("guardNote").hidden=!day.guard;
+    set("guardNote",day.guard ? "ล็อก 1 ไม้ · "+day.guard.signal+"\nยกเลิกเมื่อ "+day.guard.cancelAt : "");
+    if(day.guard){
+      set("pdpt","หยุดหลังไม้แรก");
+      document.querySelectorAll("#checks .item b")[1].textContent="กติกาจบวัน";
+      document.querySelectorAll("#checks .item small")[1].textContent="ชนะ เท่าทุน หรือแพ้ ก็ไม่เปิดไม้ใหม่";
+    }
+    set("maxContracts",R.firmOf(p)==="ftmo"?R.goldLots(p)+" lot":p.contracts+" MGC");
     set("brRisk","SL " + money(p.risk));
     set("brProfit","TP " + profit);
     set("copies",p.accounts+" พอร์ต");
@@ -138,6 +148,7 @@
       box.checked = day.checks[i];
       box.disabled = phase !== "waiting";
     });
+    drawPerformance(store.days,session.key,p);
     set("wins",s.win);
     set("flat",s.flat);
     set("losses",s.loss);
@@ -150,7 +161,9 @@
     $("platformLock").checked = day.platformLock;
     $("addLoss").hidden = !s.missing;
     set("stopTitle",lost ? "บันทึกผลขาดทุนแล้ว • จบการเทรดวันนี้" : s.net >= R.cents(p.goal) ? "ถึงเป้ากำไรวันนี้แล้ว" : "ครบจำนวนไม้ตามแผนแล้ว");
-    set("actionHint",ready ? "แพ้ครั้งแรกให้หยุดทันที แม้ยังขาดทุนไม่ถึง " + money(p.limit) : "เช็กให้ครบ 5 ข้อก่อนเทรด • แพ้แล้วกดหยุดได้ทันที");
+    if(day.ended) set("stopTitle","เลือกจบวันแล้ว");
+    else if(day.guard && stopped && !lost) set("stopTitle","ครบ 1 ไม้ตามแผนฝึกวินัย");
+    set("actionHint",day.guard ? "จำกัดเฉพาะในเว็บ • ตั้งค่าบนแพลตฟอร์มจริงด้วย" : ready ? "แพ้ครั้งแรกให้หยุดทันที แม้ยังขาดทุนไม่ถึง " + money(p.limit) : "เช็กให้ครบ 5 ข้อก่อนเทรด • แพ้แล้วกดหยุดได้ทันที");
   }
 
   checks.forEach((box,i) => box.addEventListener("change",() => {
@@ -165,6 +178,31 @@
     if (i === 4) notify("เช็กครบแล้ว ล็อกแผนวันนี้จนถึงวันเทรดถัดไป");
   }));
 
+  $("arm").onclick=()=>{
+    if(!sync() || day.guard || day.trades.length || !["waiting","ready"].includes(R.phase(day))) return;
+    const p=day.plan;
+    set("guardSummary",R.label(p)+" · SL "+money(p.risk)+" · TP "+money(R.takeProfit(p))+" · สูงสุด "+
+      (R.firmOf(p)==="ftmo"?R.goldLots(p)+" lot XAUUSD":p.contracts+" MGC"));
+    $("guardForm").reset();
+    $("guardDialog").showModal();
+  };
+  $("guardForm").onsubmit=e=>{
+    e.preventDefault();
+    if(!sync() || !$("guardDialog").open || day.guard || day.trades.length || day.ended)return;
+    const {signal,cancelAt}=e.target.elements;
+    if(!signal.value.trim() || !cancelAt.value.trim())return (!signal.value.trim()?signal:cancelAt).focus();
+    day.guard={signal:signal.value.trim(),cancelAt:cancelAt.value.trim()};
+    day.checks.fill(false);
+    $("guardDialog").close();
+    save();
+  };
+  $("endDay").onclick=()=>{if(sync())$("endDialog").showModal();};
+  $("confirmEnd").onclick=()=>{
+    if(!sync() || !$("endDialog").open || !["waiting","ready"].includes(R.phase(day)))return;
+    day.ended=true;
+    $("endDialog").close();
+    save();
+  };
   const initialLabels = [...document.querySelectorAll("#checks .item")].map(n=>n.innerHTML);
   const path = document.querySelector(".path"), stopInfo=document.querySelector("#stopped p");
   const originalPath=path.innerHTML, originalStop=stopInfo.innerHTML;
@@ -174,7 +212,7 @@
     const rows=[
       ["เพดานขาดทุนส่วนตัว",cfd?"เช็กผลสุทธิรวมสถานะเปิดและค่าใช้จ่าย":"ตรวจระยะห่างจากเส้นขาดทุน EOD ล่าสุด"],
       ["เป้ากำไรส่วนตัว","ถึงเป้าแล้วหยุดตามแผนของวันนี้"],
-      cfd?["จำนวนไม้ / ขนาดล็อต","คำนวณล็อตจากระยะ SL และมูลค่าต่อจุดของสินทรัพย์"]:["จำนวนไม้ / สัญญา","ตรวจเพดาน MGC ตามขั้นของบัญชีจริง"],
+      cfd?["XAUUSD · ล็อตสูงสุดต่อไม้","ลดล็อตหากความเสี่ยงเกิน SL ที่ตั้งไว้"]:["จำนวนไม้ / สัญญา","ตรวจเพดาน MGC ตามขั้นของบัญชีจริง"],
       ["Stop Loss / Take Profit","ตรวจความเสี่ยงรวมของสถานะก่อนส่งคำสั่ง"],
       ["ยืนยันแผนวันนี้","ตรวจค่าบนแพลตฟอร์มทุกพอร์ตก่อนเริ่ม"]
     ];
@@ -209,7 +247,9 @@
     const firm=R.firmOf(p), def=R.firms[firm];
     firmSelect.value=firm;
     fields.contracts.closest("label").hidden=firm==="ftmo";
-    set("sizeHint",firm==="combine"?"MLL เลื่อนขึ้นตามยอดสิ้นวัน ตรวจเส้นจริงใน TopstepX ระหว่างวัน":firm==="ftmo"?"DD เริ่มต้น 10% · ล็อตขึ้นกับสินทรัพย์และ SL":
+    $("goldField").hidden=firm!=="ftmo";
+    set("goldLimit",R.goldLots(p)+" lot");
+    set("sizeHint",firm==="combine"?"MLL เลื่อนขึ้นตามยอดสิ้นวัน ตรวจเส้นจริงใน TopstepX ระหว่างวัน":firm==="ftmo"?"XAUUSD · สูงสุด "+R.goldLots(p)+" lot ต่อไม้ · ลดได้ตามระยะ SL":
       (firm==="topstep"?"DD คงที่":"DD เริ่มต้นแบบเลื่อนสิ้นวัน")+" · ปัด MGC ลง");
     $("rulesLink").href=def.url;
     $("sizes").replaceChildren();
@@ -233,7 +273,7 @@
   $("resetPreset").onclick=()=>chooseSize(draftSize);
   $("sizePicker").onclick = $("editPlan").onclick = () => {
     if (!sync()) return;
-    const locked = R.phase(day) !== "waiting";
+    const locked = !!day.guard || R.phase(day) !== "waiting";
     showPlan(day.plan);
     $("resetPreset").hidden=locked;
     $("fields").disabled = locked;
@@ -243,6 +283,7 @@
       "เลือกขนาดเพื่อคำนวณใหม่ ปรับตัวเลขได้ก่อนบันทึก เมื่อเปลี่ยนแผนต้องเช็กใหม่ 5 ข้อ");
     refreshPlan();
     $("settingsDialog").showModal();
+    $("settingsDialog").scrollTop=0;
   };
   function readPlan() {
     return {firm:firmSelect.value,sizeK:draftSize,...Object.fromEntries(R.keys.map(k => [k,fields[k].valueAsNumber]))};
@@ -256,7 +297,7 @@
   planForm.oninput = refreshPlan;
   planForm.onsubmit = e => {
     e.preventDefault();
-    if (!sync() || R.phase(day) !== "waiting") return;
+    if (!sync() || day.guard || R.phase(day) !== "waiting") return;
     const p = readPlan(), error = R.validate(p);
     if (error) {
       const [k,message] = error;
@@ -358,6 +399,7 @@
     for (const k of dates) {
       const entry = store.days[k];
       element(log,"h3",formatDay(k)+" · "+R.label(entry.plan));
+      if(entry.guard) element(log,"div","แผน 1 ไม้ · "+entry.guard.signal+" · ยกเลิกเมื่อ "+entry.guard.cancelAt,"history-time");
       for (const t of [...entry.trades].reverse()) {
         const item = element(log,"div","","history-item");
         const detail = element(item,"div",labels[t.kind]);
@@ -393,7 +435,7 @@
   setInterval(sync,15000);
   const cloud = startCloud(storageKey, (data, locked) => {
     blocked = locked;
-    for (const id of ["editPlan","sizePicker","checks","recordButtons","stopped","historyButton"]) $(id).inert = locked;
+    for (const id of ["editPlan","sizePicker","checks","discipline","recordButtons","stopped","historyButton"]) $(id).inert = locked;
     if (data !== undefined) {
       online = data !== null;
       store = data || {days:{}};

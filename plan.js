@@ -25,6 +25,8 @@ const RiskPlan = (() => {
     return {...defaults,firm,sizeK,accounts,dd,limit:defaults.limit*ratio,
       risk:defaults.risk*ratio,goal:defaults.goal*ratio,contracts:Math.max(1,Math.floor(defaults.contracts*ratio))};
   }
+  // Personal XAUUSD ceiling in hundredths of a lot, rounded down.
+  const goldLots = p => (Math.floor(sizeOf(p)/4)/100).toFixed(2);
   const cents = dollars => Math.round(dollars * 100);
   const takeProfit = p => Math.ceil(cents(p.risk) * cents(p.rr) / 100) / 100;
 
@@ -78,11 +80,11 @@ const RiskPlan = (() => {
   function phase(entry) {
     const s = summarize(entry);
     if (s.loss) return "lost";
-    if (s.net >= cents(entry.plan.goal) || entry.trades.length >= entry.plan.trades) return "done";
+    if (entry.ended || (entry.guard && entry.trades.length) || s.net >= cents(entry.plan.goal) || entry.trades.length >= entry.plan.trades) return "done";
     return entry.checks.every(Boolean) ? "ready" : "waiting";
   }
   function newDay(plan = defaults) {
     return {plan:{...plan}, checks:Array(5).fill(false), trades:[], platformLock:false};
   }
-  return {firms,firmOf,label,sizes, sizeOf, preset, keys, cents, takeProfit, validate, session, summarize, phase, newDay};
+  return {goldLots,firms,firmOf,label,sizes, sizeOf, preset, keys, cents, takeProfit, validate, session, summarize, phase, newDay};
 })();
