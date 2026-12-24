@@ -3,6 +3,14 @@
 const RiskPlan = (() => {
   const defaults = {dd:4000, limit:400, risk:200, rr:2, goal:1200, trades:3, contracts:5, accounts:5};
   const keys = Object.keys(defaults);
+  const sizes = [25,50,100,150];
+  const sizeOf = plan => sizes.includes(plan.sizeK) ? plan.sizeK : 100;
+  function preset(sizeK, accounts=defaults.accounts) {
+    if (!sizes.includes(sizeK)) throw new RangeError("Invalid portfolio size");
+    const ratio = sizeK / 100;
+    return {...defaults,sizeK,accounts,dd:defaults.dd*ratio,limit:defaults.limit*ratio,
+      risk:defaults.risk*ratio,goal:defaults.goal*ratio,contracts:Math.floor(defaults.contracts*ratio)};
+  }
   const cents = dollars => Math.round(dollars * 100);
   const takeProfit = p => Math.ceil(cents(p.risk) * cents(p.rr) / 100) / 100;
 
@@ -62,5 +70,5 @@ const RiskPlan = (() => {
   function newDay(plan = defaults) {
     return {plan:{...plan}, checks:Array(5).fill(false), trades:[], platformLock:false};
   }
-  return {keys, cents, takeProfit, validate, session, summarize, phase, newDay};
+  return {sizes, sizeOf, preset, keys, cents, takeProfit, validate, session, summarize, phase, newDay};
 })();

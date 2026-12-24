@@ -7,11 +7,11 @@
   <meta name="robots" content="noindex,nofollow">
   <title>TradeGuard • เช็กลิสต์ก่อนเทรด</title>
   <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
-  <link rel="stylesheet" href="style.css">
-  <script src="plan.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=2">
+  <script src="plan.js?v=2" defer></script>
   <script src="supabase.js" defer></script>
   <script src="cloud.js" defer></script>
-  <script src="app.js" defer></script>
+  <script src="app.js?v=2" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -40,7 +40,7 @@
     <div class="wrap nav">
       <div class="identity">
         <div class="brand"><img src="assets/mark.svg" width="35" height="39" alt="">TradeGuard</div>
-        <span class="account">Topstep 100K Static</span>
+        <button type="button" class="account" id="sizePicker" aria-haspopup="dialog" title="เลือกขนาดพอร์ต"><span id="sizeName">Topstep 100K Static</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
       </div>
       <div class="nav-tools">
         <div class="date"><svg class="icon"><use href="#calendar"/></svg><time id="date"></time></div>
@@ -148,7 +148,7 @@
       </section>
     </div>
     <footer>
-      <span><svg class="icon"><use href="#info"/></svg>บันทึกในเบราว์เซอร์นี้เท่านั้น ต้องตั้งค่าและล็อกใน TopstepX เอง</span>
+      <span><svg class="icon"><use href="#info"/></svg>แผนส่วนตัวต่อพอร์ต ต้องตั้งค่าและล็อกใน TopstepX เอง</span>
       <span><svg class="icon"><use href="#clock"/></svg><span id="nextSession"></span></span>
     </footer>
   </main>
@@ -175,6 +175,11 @@
     <form id="planForm" novalidate>
       <div class="dialog-title"><h2 id="settingsTitle">ตั้งค่าแผน</h2><button type="button" class="close" aria-label="ปิด"><svg class="icon"><use href="#close"/></svg></button></div>
       <p class="help" id="settingsHelp"></p>
+      <section class="presets" aria-label="เลือกขนาดพอร์ต">
+        <div class="size-label">Topstep Static <button type="button" id="resetPreset">ใช้ค่าตามสูตร</button></div>
+        <div id="sizes" role="group" aria-label="ขนาดพอร์ต"></div>
+        <p id="sizeHint">อิงแผน 100K · ปัด MGC ลง · คงจำนวนพอร์ตเดิม</p>
+      </section>
       <fieldset id="fields" class="fields">
         <label>เพดาน DD ของพอร์ต ($)<input name="dd" type="number" inputmode="decimal" step="0.01" min="0.01" required></label>
         <label>ขาดทุนสูงสุดต่อวัน ($)<input name="limit" type="number" inputmode="decimal" step="0.01" min="0.01" required></label>

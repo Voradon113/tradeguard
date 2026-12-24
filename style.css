@@ -356,3 +356,19 @@ output{font-size:18px;font-weight:700}
 #accountDialog .action{margin-top:10px;background-color:#252532}
 #accountDialog .primary{background:#bb9aff;color:#150f23}
 #accountHelp{overflow-wrap:anywhere;white-space:pre-line}
+
+button.account{display:flex;align-items:center;gap:6px;color:#d3c4ff;min-height:30px;white-space:nowrap}
+.account .icon{width:16px;height:16px}
+button.account:hover,#resetPreset:hover{color:white}
+.presets{margin:0 0 16px;padding:12px;border:1px solid #413657;background:#201d30;border-radius:12px}
+.size-label,#sizes{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.size-label{font-size:14px;font-weight:650}
+#resetPreset,#sizeHint{color:#c9b8fd;font-size:13px}
+#sizes{margin:9px 0}
+#sizes button{justify-content:center;flex:1;min-height:40px;border-radius:8px;border:1px solid #4a425e;background:#17151f;font-size:15px}
+#sizes button[aria-pressed=true]{background:#bca1ff;color:#1e1435;border-color:#bca1ff}
+#sizeHint{color:#bcb7ce}
+@media(max-width:760px){button.account{margin:0;min-height:26px;gap:3px;font-size:12px}.identity{padding-block:6px}}
+@media(max-width:370px){button.account{font-size:11px}.nav-tools .date{max-width:92px}.presets{padding:9px}.size-label,#resetPreset{font-size:12px}}
+#settingsDialog #savePlan{position:sticky;bottom:0;box-shadow:0 12px 0 12px var(--panel),0 -7px 16px #16171f88}
+#settingsDialog{scroll-padding-bottom:72px}

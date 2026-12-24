@@ -122,6 +122,7 @@
       set(id,value);
       $(id).classList.toggle("long",value.length>6);
     }
+    set("sizeName","Topstep "+R.sizeOf(p)+"K Static");
     set("ddValue","จาก DD " + money(p.dd));
     set("pdll",money(p.limit));
     set("pdpt",money(p.goal));
@@ -163,20 +164,42 @@
     if (i === 4) notify("เช็กครบแล้ว ล็อกแผนวันนี้จนถึงวันเทรดถัดไป");
   }));
 
-  $("editPlan").onclick = () => {
-    sync();
+  let draftSize;
+  function showPlan(p) {
+    draftSize = R.sizeOf(p);
+    for (const button of $("sizes").children)
+      button.setAttribute("aria-pressed",Number(button.value)===draftSize);
+    R.keys.forEach(k => { fields[k].value = p[k]; });
+    refreshPlan();
+    set("savePlan","บันทึกแผน "+draftSize+"K");
+  }
+  function chooseSize(size) {
+    if (fields.disabled && size===R.sizeOf(day.plan)) return showPlan(day.plan);
+    const accounts = fields.accounts.valueAsNumber;
+    showPlan(R.preset(size,Number.isInteger(accounts) && accounts>0 ? accounts : day.plan.accounts));
+  }
+  for (const size of R.sizes) {
+    const button = element($("sizes"),"button",size+"K");
+    button.type="button";
+    button.value=size;
+    button.onclick=()=>{if (draftSize!==size) chooseSize(size);};
+  }
+  $("resetPreset").onclick=()=>chooseSize(draftSize);
+  $("sizePicker").onclick = $("editPlan").onclick = () => {
+    if (!sync()) return;
     const locked = R.phase(day) !== "waiting";
-    R.keys.forEach(k => { fields[k].value = day.plan[k]; });
+    showPlan(day.plan);
+    $("resetPreset").hidden=locked;
     $("fields").disabled = locked;
     $("savePlan").hidden = locked;
     set("settingsTitle",locked ? "แผนวันนี้" : "ตั้งค่าแผน");
-    set("settingsHelp",locked ? "แผนวันนี้ล็อกแล้ว แก้ไขได้เมื่อเริ่มวันเทรดถัดไป" :
-      "กำหนดค่าเตือนต่อพอร์ต แล้วตั้งค่าจริงใน TopstepX หากปรับแผนต้องเช็กใหม่ทั้ง 5 ข้อ");
+    set("settingsHelp",locked ? "วันนี้ล็อกที่ "+R.sizeOf(day.plan)+"K ดูตัวอย่างขนาดอื่นได้ เปลี่ยนได้วันเทรดถัดไป" :
+      "เลือกขนาดเพื่อคำนวณใหม่ ปรับตัวเลขได้ก่อนบันทึก เมื่อเปลี่ยนแผนต้องเช็กใหม่ 5 ข้อ");
     refreshPlan();
     $("settingsDialog").showModal();
   };
   function readPlan() {
-    return Object.fromEntries(R.keys.map(k => [k,fields[k].valueAsNumber]));
+    return {sizeK:draftSize,...Object.fromEntries(R.keys.map(k => [k,fields[k].valueAsNumber]))};
   }
   function refreshPlan() {
     const p = readPlan();
@@ -197,7 +220,7 @@
       fields[k].focus();
       return;
     }
-    if (R.keys.some(k => p[k] !== day.plan[k])) {
+    if (draftSize!==R.sizeOf(day.plan) || R.keys.some(k => p[k] !== day.plan[k])) {
       day = R.newDay(p);
       save();
       notify("บันทึกแผนแล้ว ตั้งค่าตามนี้ใน TopstepX ก่อนเทรด");
@@ -288,7 +311,7 @@
       "ยังไม่มีผลเทรด เมื่อบันทึกไม้แรก ประวัติจะแสดงที่นี่");
     for (const k of dates) {
       const entry = store.days[k];
-      element(log,"h3",formatDay(k));
+      element(log,"h3",formatDay(k)+" · "+R.sizeOf(entry.plan)+"K Static");
       for (const t of [...entry.trades].reverse()) {
         const item = element(log,"div","","history-item");
         const detail = element(item,"div",labels[t.kind]);
@@ -300,12 +323,12 @@
     $("historyDialog").showModal();
   };
   $("exportButton").onclick = () => {
-    const rows = [["Trading day","Timestamp UTC","Result","Net USD","SL","TP","RR","PDLL","DD","Accounts","Note"]];
+    const rows = [["Trading day","Timestamp UTC","Result","Net USD","SL","TP","RR","PDLL","DD","Accounts","Note","Portfolio USD"]];
     for (const k of sessions().reverse()) {
       const {trades,plan:p} = store.days[k];
       for (const t of trades) {
         const note = /^[=+@\-\t\r]/.test(t.note) ? "'"+t.note : t.note;
-        rows.push([k,t.time,t.kind,t.value===null ? "" : t.value/100,p.risk,R.takeProfit(p),p.rr,p.limit,p.dd,p.accounts,note]);
+        rows.push([k,t.time,t.kind,t.value===null ? "" : t.value/100,p.risk,R.takeProfit(p),p.rr,p.limit,p.dd,p.accounts,note,R.sizeOf(p)*1000]);
       }
     }
     const csv = rows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\r\n");
@@ -324,7 +347,7 @@
   setInterval(sync,15000);
   const cloud = startCloud(storageKey, (data, locked) => {
     blocked = locked;
-    for (const id of ["editPlan","checks","recordButtons","stopped","historyButton"]) $(id).inert = locked;
+    for (const id of ["editPlan","sizePicker","checks","recordButtons","stopped","historyButton"]) $(id).inert = locked;
     if (data !== undefined) {
       online = data !== null;
       store = data || {days:{}};
