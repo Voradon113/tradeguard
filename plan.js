@@ -3,13 +3,25 @@
 const RiskPlan = (() => {
   const defaults = {dd:4000, limit:400, risk:200, rr:2, goal:1200, trades:3, contracts:5, accounts:5};
   const keys = Object.keys(defaults);
-  const sizes = [25,50,100,150];
-  const sizeOf = plan => sizes.includes(plan.sizeK) ? plan.sizeK : 100;
-  function preset(sizeK, accounts=defaults.accounts) {
-    if (!sizes.includes(sizeK)) throw new RangeError("Invalid portfolio size");
-    const ratio = sizeK / 100;
-    return {...defaults,sizeK,accounts,dd:defaults.dd*ratio,limit:defaults.limit*ratio,
-      risk:defaults.risk*ratio,goal:defaults.goal*ratio,contracts:Math.floor(defaults.contracts*ratio)};
+  const firms = {
+    topstep:{name:"Topstep Static",dd:{25:1000,50:2000,100:4000,150:6000},type:"Static",url:"https://help.topstep.com/en/articles/15520357-topstep-labs"},
+    ftmo:{name:"FTMO Standard · CFD 2-Step",dd:{10:1000,25:2500,50:5000,100:10000,200:20000},type:"CFD · 2-Step",url:"https://ftmo.com/en/trading-objectives/"},
+    lucid:{name:"LucidFlex",dd:{25:1000,50:2000,100:3000,150:4500},type:"EOD",url:"https://support.lucidtrading.com/en/articles/12945815-lucidflex-drawdown"},
+    mffu:{name:"MFFU Pro",dd:{50:2000,100:3000,150:4500},type:"EOD",url:"https://help.myfundedfutures.com/en/articles/17573707-comprehensive-look-into-redesigned-pro-plan"}
+  };
+  const firmOf = plan => Object.hasOwn(firms,plan.firm) ? plan.firm : "topstep";
+  const sizes = firm => Object.keys(firms[firm].dd).map(Number);
+  const sizeOf = plan => sizes(firmOf(plan)).includes(plan.sizeK) ? plan.sizeK : 100;
+  function label(p) {
+    const size=sizeOf(p)+"K", firm=firmOf(p);
+    if(firm==="topstep") return "Topstep "+size+" Static";
+    return (firm==="ftmo" ? "FTMO CFD" : firms[firm].name)+" "+size;
+  }
+  function preset(sizeK, accounts=defaults.accounts,firm="topstep") {
+    if (!sizes(firm).includes(sizeK)) throw new RangeError("Invalid portfolio size");
+    const dd=firms[firm].dd[sizeK], ratio = Math.min(sizeK/100,dd/defaults.dd);
+    return {...defaults,firm,sizeK,accounts,dd,limit:defaults.limit*ratio,
+      risk:defaults.risk*ratio,goal:defaults.goal*ratio,contracts:Math.max(1,Math.floor(defaults.contracts*ratio))};
   }
   const cents = dollars => Math.round(dollars * 100);
   const takeProfit = p => Math.ceil(cents(p.risk) * cents(p.rr) / 100) / 100;
@@ -70,5 +82,5 @@ const RiskPlan = (() => {
   function newDay(plan = defaults) {
     return {plan:{...plan}, checks:Array(5).fill(false), trades:[], platformLock:false};
   }
-  return {sizes, sizeOf, preset, keys, cents, takeProfit, validate, session, summarize, phase, newDay};
+  return {firms,firmOf,label,sizes, sizeOf, preset, keys, cents, takeProfit, validate, session, summarize, phase, newDay};
 })();

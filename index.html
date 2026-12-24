@@ -7,11 +7,11 @@
   <meta name="robots" content="noindex,nofollow">
   <title>TradeGuard • เช็กลิสต์ก่อนเทรด</title>
   <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
-  <link rel="stylesheet" href="style.css?v=2">
-  <script src="plan.js?v=2" defer></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script src="plan.js?v=3" defer></script>
   <script src="supabase.js" defer></script>
   <script src="cloud.js" defer></script>
-  <script src="app.js?v=2" defer></script>
+  <script src="app.js?v=3" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -142,13 +142,13 @@
         <div id="stopped" hidden>
           <h3><svg class="icon"><use href="#lock"/></svg><span id="stopTitle"></span></h3>
           <p>ไปที่ <b>Quick Actions → Lock Trading</b> ใน TopstepX แล้วตรวจว่าล็อกครบทุกพอร์ตจนจบวัน</p>
-          <label class="confirm-lock"><input type="checkbox" id="platformLock"><span class="box"><svg class="icon"><use href="#check"/></svg></span>ล็อกใน TopstepX แล้ว</label>
+          <label class="confirm-lock"><input type="checkbox" id="platformLock"><span class="box"><svg class="icon"><use href="#check"/></svg></span><span id="lockCaption">ล็อกใน TopstepX แล้ว</span></label>
           <button class="link" id="addLoss" hidden>ระบุยอดขาดทุนจริง</button>
         </div>
       </section>
     </div>
     <footer>
-      <span><svg class="icon"><use href="#info"/></svg>แผนส่วนตัวต่อพอร์ต ต้องตั้งค่าและล็อกใน TopstepX เอง</span>
+      <span><svg class="icon"><use href="#info"/></svg><span id="planNote"></span></span>
       <span><svg class="icon"><use href="#clock"/></svg><span id="nextSession"></span></span>
     </footer>
   </main>
@@ -176,9 +176,10 @@
       <div class="dialog-title"><h2 id="settingsTitle">ตั้งค่าแผน</h2><button type="button" class="close" aria-label="ปิด"><svg class="icon"><use href="#close"/></svg></button></div>
       <p class="help" id="settingsHelp"></p>
       <section class="presets" aria-label="เลือกขนาดพอร์ต">
-        <div class="size-label">Topstep Static <button type="button" id="resetPreset">ใช้ค่าตามสูตร</button></div>
+        <div class="size-label">แผนพอร์ต USD <button type="button" id="resetPreset">ใช้ค่าตามสูตร</button></div>
+        <select id="firm" aria-label="เลือกบริษัทและประเภทพอร์ต"></select>
         <div id="sizes" role="group" aria-label="ขนาดพอร์ต"></div>
-        <p id="sizeHint">อิงแผน 100K · ปัด MGC ลง · คงจำนวนพอร์ตเดิม</p>
+        <p id="sizeHint"></p><a id="rulesLink" target="_blank" rel="noopener noreferrer">ดูกติกาจากบริษัท ↗</a>
       </section>
       <fieldset id="fields" class="fields">
         <label>เพดาน DD ของพอร์ต ($)<input name="dd" type="number" inputmode="decimal" step="0.01" min="0.01" required></label>
@@ -192,7 +193,7 @@
         <label>จำนวนพอร์ตทั้งหมด<input name="accounts" type="number" inputmode="numeric" step="1" min="1" required></label>
       </fieldset>
       <p id="planError" class="error" role="alert" hidden></p>
-      <p class="help fine">ใช้ค่า DD ตามบัญชีจริง ตั้งเพดานรายวันให้ต่ำกว่า DD และตั้ง SL ไม่เกินเพดานรายวัน ค่าทั้งหมดเป็นแผนส่วนตัวต่อพอร์ต</p>
+      <p class="help fine">สูตรตั้งต้นใช้สัดส่วนที่ต่ำกว่าระหว่างขนาดพอร์ต ÷ 100K กับ DD ÷ $4,000 ปัด MGC ลง ตรวจระยะขาดทุนที่เหลือจริงก่อนเทรด</p>
       <button class="action primary" type="submit" id="savePlan">บันทึกแผน</button>
     </form>
   </dialog>

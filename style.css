@@ -372,3 +372,7 @@ button.account:hover,#resetPreset:hover{color:white}
 @media(max-width:370px){button.account{font-size:11px}.nav-tools .date{max-width:92px}.presets{padding:9px}.size-label,#resetPreset{font-size:12px}}
 #settingsDialog #savePlan{position:sticky;bottom:0;box-shadow:0 12px 0 12px var(--panel),0 -7px 16px #16171f88}
 #settingsDialog{scroll-padding-bottom:72px}
+#firm{width:100%;margin-top:9px;border:1px solid #5b5078;border-radius:8px;background:#15141f;color:#f6f4ff;font:inherit;font-weight:600;padding:8px 9px}
+#rulesLink{color:#cfc0ff;font-size:13px}
+#sizes button{min-width:0}
+@media(max-width:410px){#sizes button{font-size:13px}#sizes{gap:4px}}

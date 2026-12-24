@@ -25,7 +25,7 @@
   function warnStorage() {
     storageOK = false;
     $("storageWarning").hidden = false;
-    set("storageWarning","เบราว์เซอร์บันทึกข้อมูลไม่ได้ สถานะอาจหายเมื่อปิดหรือรีเฟรชหน้า โปรดตรวจสถานะใน TopstepX ก่อนเทรด");
+    set("storageWarning","เบราว์เซอร์บันทึกข้อมูลไม่ได้ สถานะอาจหายเมื่อปิดหรือรีเฟรชหน้า โปรดตรวจสถานะในแพลตฟอร์ม ก่อนเทรด");
   }
   let online = false, blocked = true;
   function load() {
@@ -66,7 +66,7 @@
       day = store.days[session.key] || R.newDay(store.plan);
       document.querySelectorAll("dialog[open]").forEach(d => d.close());
       render();
-      if (change) notify("เริ่มวันเทรดใหม่ เช็กค่าบน TopstepX อีกครั้ง");
+      if (change) notify("เริ่มวันเทรดใหม่ เช็กค่าบนแพลตฟอร์ม อีกครั้ง");
       else if (prior !== null) notify("อัปเดตข้อมูลจากอีกแท็บแล้ว");
       return false;
     }
@@ -122,12 +122,13 @@
       set(id,value);
       $(id).classList.toggle("long",value.length>6);
     }
-    set("sizeName","Topstep "+R.sizeOf(p)+"K Static");
+    platform(p);
+    set("sizeName",R.label(p));
     set("ddValue","จาก DD " + money(p.dd));
     set("pdll",money(p.limit));
     set("pdpt",money(p.goal));
     set("maxTrades",p.trades+" ครั้ง");
-    set("maxContracts",p.contracts+" MGC");
+    set("maxContracts",R.firmOf(p)==="ftmo"?"ล็อตตาม SL":p.contracts+" MGC");
     set("brRisk","SL " + money(p.risk));
     set("brProfit","TP " + profit);
     set("copies",p.accounts+" พอร์ต");
@@ -156,7 +157,7 @@
     if (!sync() || R.phase(day) !== "waiting") return render();
     if (i === 4 && !day.checks.slice(0,4).every(Boolean)) {
       box.checked = false;
-      notify("เช็ก 4 ข้อแรกให้ครบก่อนกด Lock Risk Limits");
+      notify("เช็ก 4 ข้อแรกให้ครบก่อนยืนยันแผน");
       return;
     }
     day.checks[i] = box.checked;
@@ -164,25 +165,66 @@
     if (i === 4) notify("เช็กครบแล้ว ล็อกแผนวันนี้จนถึงวันเทรดถัดไป");
   }));
 
+  const initialLabels = [...document.querySelectorAll("#checks .item")].map(n=>n.innerHTML);
+  const path = document.querySelector(".path"), stopInfo=document.querySelector("#stopped p");
+  const originalPath=path.innerHTML, originalStop=stopInfo.innerHTML;
+  function platform(p) {
+    const firm=R.firmOf(p), top=firm==="topstep", cfd=firm==="ftmo";
+    const def=R.firms[firm];
+    const rows=[
+      ["เพดานขาดทุนส่วนตัว",cfd?"เช็กผลสุทธิรวมสถานะเปิดและค่าใช้จ่าย":"ตรวจระยะห่างจากเส้นขาดทุน EOD ล่าสุด"],
+      ["เป้ากำไรส่วนตัว","ถึงเป้าแล้วหยุดตามแผนของวันนี้"],
+      cfd?["จำนวนไม้ / ขนาดล็อต","คำนวณล็อตจากระยะ SL และมูลค่าต่อจุดของสินทรัพย์"]:["จำนวนไม้ / สัญญา","ตรวจเพดาน MGC ตามขั้นของบัญชีจริง"],
+      ["Stop Loss / Take Profit","ตรวจความเสี่ยงรวมของสถานะก่อนส่งคำสั่ง"],
+      ["ยืนยันแผนวันนี้","ตรวจค่าบนแพลตฟอร์มทุกพอร์ตก่อนเริ่ม"]
+    ];
+    document.querySelectorAll("#checks .item").forEach((n,i)=>{
+      if(top) n.innerHTML=initialLabels[i];
+      else {n.querySelector("b").textContent=rows[i][0];n.querySelector("small").textContent=rows[i][1];}
+    });
+    if(top){path.innerHTML=originalPath;stopInfo.innerHTML=originalStop;}
+    else {
+      path.textContent=def.name+(cfd?" · วันบัญชีเริ่ม 00:00 ปราก":" · DD เลื่อนตามยอดสิ้นวัน");
+      stopInfo.textContent="ตรวจสถานะและคำสั่งค้างบนแพลตฟอร์ม ยืนยันว่าหยุดเทรดครบทุกพอร์ต";
+    }
+    set("lockCaption",top?"ล็อกใน TopstepX แล้ว":"หยุดเทรดครบทุกพอร์ตแล้ว");
+    set("planNote",top?"แผนส่วนตัวต่อพอร์ต ต้องตั้งค่าและล็อกใน TopstepX เอง":
+      "บันทึกส่วนตัวตามรอบ 17:00 ชิคาโก • ตรวจรอบและกฎจริงบนแพลตฟอร์ม");
+    if(!top && ["lost","done"].includes(R.phase(day)) && !day.platformLock)
+      set("reminder","จบการเทรดวันนี้ ตรวจสถานะค้างให้ครบทุกพอร์ต");
+  }
   let draftSize;
+  const firmSelect=$("firm");
+  for (const [id,f] of Object.entries(R.firms)) element(firmSelect,"option",f.name).value=id;
+  firmSelect.onchange=()=>{
+    const choices=R.sizes(firmSelect.value);
+    chooseSize(choices.includes(draftSize)?draftSize:choices[0],true);
+  };
   function showPlan(p) {
     draftSize = R.sizeOf(p);
+    const firm=R.firmOf(p), def=R.firms[firm];
+    firmSelect.value=firm;
+    fields.contracts.closest("label").hidden=firm==="ftmo";
+    set("sizeHint",firm==="ftmo"?"DD เริ่มต้น 10% · ล็อตขึ้นกับสินทรัพย์และ SL":
+      (firm==="topstep"?"DD คงที่":"DD เริ่มต้นแบบเลื่อนสิ้นวัน")+" · ปัด MGC ลง");
+    $("rulesLink").href=def.url;
+    $("sizes").replaceChildren();
+    for (const size of R.sizes(firm)) {
+      const b=element($("sizes"),"button",size+"K");
+      b.type="button"; b.value=size;
+      b.onclick=()=>{if(draftSize!==size) chooseSize(size);};
+    }
     for (const button of $("sizes").children)
       button.setAttribute("aria-pressed",Number(button.value)===draftSize);
     R.keys.forEach(k => { fields[k].value = p[k]; });
     refreshPlan();
     set("savePlan","บันทึกแผน "+draftSize+"K");
   }
-  function chooseSize(size) {
-    if (fields.disabled && size===R.sizeOf(day.plan)) return showPlan(day.plan);
+  function chooseSize(size,changed=false) {
+    const firm=firmSelect.value;
+    if ((fields.disabled || changed) && firm===R.firmOf(day.plan) && size===R.sizeOf(day.plan)) return showPlan(day.plan);
     const accounts = fields.accounts.valueAsNumber;
-    showPlan(R.preset(size,Number.isInteger(accounts) && accounts>0 ? accounts : day.plan.accounts));
-  }
-  for (const size of R.sizes) {
-    const button = element($("sizes"),"button",size+"K");
-    button.type="button";
-    button.value=size;
-    button.onclick=()=>{if (draftSize!==size) chooseSize(size);};
+    showPlan(R.preset(size,changed ? (firm===R.firmOf(day.plan)?day.plan.accounts:1) : (Number.isInteger(accounts) && accounts>0 ? accounts : 1),firm));
   }
   $("resetPreset").onclick=()=>chooseSize(draftSize);
   $("sizePicker").onclick = $("editPlan").onclick = () => {
@@ -193,13 +235,13 @@
     $("fields").disabled = locked;
     $("savePlan").hidden = locked;
     set("settingsTitle",locked ? "แผนวันนี้" : "ตั้งค่าแผน");
-    set("settingsHelp",locked ? "วันนี้ล็อกที่ "+R.sizeOf(day.plan)+"K ดูตัวอย่างขนาดอื่นได้ เปลี่ยนได้วันเทรดถัดไป" :
+    set("settingsHelp",locked ? "วันนี้ล็อกที่ "+R.label(day.plan)+" ดูตัวอย่างขนาดอื่นได้ เปลี่ยนได้วันเทรดถัดไป" :
       "เลือกขนาดเพื่อคำนวณใหม่ ปรับตัวเลขได้ก่อนบันทึก เมื่อเปลี่ยนแผนต้องเช็กใหม่ 5 ข้อ");
     refreshPlan();
     $("settingsDialog").showModal();
   };
   function readPlan() {
-    return {sizeK:draftSize,...Object.fromEntries(R.keys.map(k => [k,fields[k].valueAsNumber]))};
+    return {firm:firmSelect.value,sizeK:draftSize,...Object.fromEntries(R.keys.map(k => [k,fields[k].valueAsNumber]))};
   }
   function refreshPlan() {
     const p = readPlan();
@@ -220,10 +262,10 @@
       fields[k].focus();
       return;
     }
-    if (draftSize!==R.sizeOf(day.plan) || R.keys.some(k => p[k] !== day.plan[k])) {
+    if (p.firm!==R.firmOf(day.plan) || draftSize!==R.sizeOf(day.plan) || R.keys.some(k => p[k] !== day.plan[k])) {
       day = R.newDay(p);
       save();
-      notify("บันทึกแผนแล้ว ตั้งค่าตามนี้ใน TopstepX ก่อนเทรด");
+      notify("บันทึกแผนแล้ว ตรวจค่าบนแพลตฟอร์ม ก่อนเทรด");
     }
     $("settingsDialog").close();
   };
@@ -231,7 +273,7 @@
   const trades = {
     win:["บันทึกไม้ชนะ","ใส่กำไรสุทธิต่อพอร์ตหลังหักค่าธรรมเนียม","กำไรสุทธิ ($)","บันทึกกำไร"],
     flat:["บันทึกไม้เท่าทุน","ยืนยันผลสุทธิ $0.00 หลังหักค่าธรรมเนียม หากติดลบให้บันทึกว่าแพ้","","ยืนยันเท่าทุน"],
-    loss:["ยืนยันหยุดเทรดวันนี้","เมื่อยืนยันจะบันทึกไม้เพิ่มไม่ได้จนถึงวันเทรดถัดไป ต้องกด Lock Trading ใน TopstepX เองด้วย","ขาดทุนสุทธิต่อพอร์ต ($) ระบุภายหลังได้","ยืนยันว่าแพ้และหยุดวันนี้"],
+    loss:["ยืนยันหยุดเทรดวันนี้","เมื่อยืนยันจะบันทึกไม้เพิ่มไม่ได้จนถึงวันเทรดถัดไป ต้องหยุดเทรดบนแพลตฟอร์มเองด้วย","ขาดทุนสุทธิต่อพอร์ต ($) ระบุภายหลังได้","ยืนยันว่าแพ้และหยุดวันนี้"],
     fill:["ระบุยอดขาดทุนจริง","บันทึกยอดสุทธิหลังหักค่าธรรมเนียม สถานะหยุดเทรดจะคงเดิม","ยอดขาดทุน ($)","บันทึกยอดขาดทุน"]
   };
   function openTrade(type) {
@@ -311,7 +353,7 @@
       "ยังไม่มีผลเทรด เมื่อบันทึกไม้แรก ประวัติจะแสดงที่นี่");
     for (const k of dates) {
       const entry = store.days[k];
-      element(log,"h3",formatDay(k)+" · "+R.sizeOf(entry.plan)+"K Static");
+      element(log,"h3",formatDay(k)+" · "+R.label(entry.plan));
       for (const t of [...entry.trades].reverse()) {
         const item = element(log,"div","","history-item");
         const detail = element(item,"div",labels[t.kind]);
@@ -323,12 +365,12 @@
     $("historyDialog").showModal();
   };
   $("exportButton").onclick = () => {
-    const rows = [["Trading day","Timestamp UTC","Result","Net USD","SL","TP","RR","PDLL","DD","Accounts","Note","Portfolio USD"]];
+    const rows = [["Trading day","Timestamp UTC","Result","Net USD","SL","TP","RR","PDLL","DD","Accounts","Note","Portfolio USD","Program"]];
     for (const k of sessions().reverse()) {
       const {trades,plan:p} = store.days[k];
       for (const t of trades) {
         const note = /^[=+@\-\t\r]/.test(t.note) ? "'"+t.note : t.note;
-        rows.push([k,t.time,t.kind,t.value===null ? "" : t.value/100,p.risk,R.takeProfit(p),p.rr,p.limit,p.dd,p.accounts,note,R.sizeOf(p)*1000]);
+        rows.push([k,t.time,t.kind,t.value===null ? "" : t.value/100,p.risk,R.takeProfit(p),p.rr,p.limit,p.dd,p.accounts,note,R.sizeOf(p)*1000,R.firms[R.firmOf(p)].name]);
       }
     }
     const csv = rows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\r\n");
