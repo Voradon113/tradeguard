@@ -28,8 +28,12 @@ function dailyPlan(commit) {
   }
   function preview(){
     const p=read(), live=p.slot==="LIVE";
-    $("refName").textContent=live?"ราคาอ้างอิง LIVE":"FIX";
-    $("dailyHint").textContent=(dirty?"ยังไม่ได้บันทึก · ":"")+"ใช้ราคาและ SD จากตลาดและเวลาเดียวกัน "+(live?"กรอก LIVE ใหม่เมื่อราคาเปลี่ยน":"เลือกเวลาแล้วกรอกค่าจากการ์ด FIX")+" · ช่อง GAX และระดับออปชันเว้นได้";
+    const market=p.market==="spot"?"XAUUSD SPOT":"GOLD FUTURES";
+    $("refName").textContent=live?"① ราคาอ้างอิง LIVE":"① ราคาอ้างอิง (FIX)";
+    $("fixHelp").textContent=live?"ดูการ์ดราคาอ้างอิง (LIVE)":"ดูตัวเลขท้ายการ์ดราคาอ้างอิง FIX";
+    $("priceHelp").textContent="เลขข้าง "+market+" ด้านบน";
+    $("sourceTip").textContent="เปิด "+market+" แล้วเลือก "+p.slot+(live?" · อ่านทั้ง 3 ค่าพร้อมกัน":" · ใช้ค่าบนการ์ด FIX กับ 1 SD Move ของเวลาเดียวกัน");
+    for(const n of ["fix","sd","price"])f[n].placeholder=!live && p.slot==="01:30 1DTE" && p.market==="spot"?"เช่น "+({fix:"3604.6",sd:"38.3",price:"3646.61"})[n]:"ใส่ตัวเลข";
     const out=$("sdPreview");
     out.replaceChildren();
     if(!(p.fix>0 && p.sd>0)){
@@ -63,11 +67,17 @@ function dailyPlan(commit) {
       out.append(note);
     }
   }
+  function nextInput(){
+    for(const [key,label] of [["fix","กรอกราคาอ้างอิงช่อง ①"],["sd","ใส่ 1 SD Move ช่อง ②"],["price","ใส่ราคาล่าสุดช่อง ③"],["news","เลือกสถานะข่าวแรงวันนี้"],["bias","เลือกทิศทางกราฟ 4 ชั่วโมง"]]){
+      if(!f[key].validity.valid)return label;
+    }
+    return "";
+  }
   function evaluate(){
     const p=context.profiles[context.current],pick=context.pick,flags=context.flags;
     const n=dirty?0:flags.filter(Boolean).length, pct=Math.round(n/6*100), issues=[];
     if(locked)issues.push("จบวันแล้ว");
-    if(dirty)issues.push("ยืนยันข้อมูลที่แก้ไขก่อน");
+    if(dirty)issues.push(nextInput()||"กดบันทึกเพื่อเริ่มเช็กท่า");
     if(!p&&!dirty)issues.push("กรอกราคาและกรอบ SD");
     if(p&&!dirty){
       if(!(p.time>0 && Date.now()-p.time<900000 && Date.now()>=p.time))issues.push("ตรวจราคาใหม่ ข้อมูลเกิน 15 นาที");
@@ -94,8 +104,11 @@ function dailyPlan(commit) {
     $("dailyReason").textContent=(locked?"หยุดวันนี้ · ไม่เปิดไม้เพิ่ม":ok?"ครบตามแผน · ตรวจราคาจริงและขนาดไม้ก่อนส่งคำสั่ง":"อยู่เฉย ๆ ก่อน · "+issues.join(" · "))+
       (p&&!dirty?"\nยืนยัน "+stamp+" น. ไทย · "+p.bias+" H4"+(p.regime?" · "+(p.regime==="positive"?"+":"−")+"GAX":""):"")+
       (n<6&&!locked&&!dirty?"\nรอตรวจ  "+steps()[context.flags.findIndex(v=>!v)]:"");
+    const next=nextInput();
+    $("dailyHint").textContent=locked?"จบวันแล้ว":next?"ขั้นต่อไป · "+next:dirty?"ตรวจตัวเลขแล้วกดบันทึกด้านล่าง": "บันทึกแล้ว · หากเปลี่ยนราคาและบันทึกใหม่ ต้องเช็กท่าอีกครั้ง";
     $("dailySave").hidden=locked;
-    $("dailySave").textContent=context.profiles[slotKey()]?"ยืนยันข้อมูลล่าสุด · เช็กท่าใหม่":"ยืนยันราคาและบันทึกกรอบ";
+    $("dailySave").textContent=context.profiles[slotKey()]?"ยืนยันข้อมูลล่าสุด · เช็กท่าใหม่":"บันทึกแล้วไปเลือกท่า →";
+    if(dirty&&!locked)$("dailyReason").textContent="ยังติ๊กไม่ได้ · "+(next||"กดบันทึกก่อน");
     $("dailyChecks").querySelectorAll("input").forEach((box,i)=>{
       box.disabled=dirty||locked||!p;
       box.checked=!dirty&&context.flags[i];
@@ -147,6 +160,7 @@ function dailyPlan(commit) {
     $("dailyInputs").disabled=locked;
     setChecks();stats(days);
   }
+  form.addEventListener("invalid",e=>{if($("dailyExtra").contains(e.target))$("dailyExtra").open=true;},true);
   form.oninput=e=>{
     if(e.target===f.market||e.target===f.slot)return;
     dirty=true;drafts[active]=read();preview();summary();
@@ -157,11 +171,12 @@ function dailyPlan(commit) {
     const data=read();
     if(locked)return;
     if(data.call && data.put && data.call<=data.put){
-      $("dailyHint").textContent="ตรวจ Call Wall ให้สูงกว่า Put Wall";return;
+      $("dailyExtra").open=true; $("dailyHint").textContent="ตรวจ Call Wall ให้สูงกว่า Put Wall";return;
     }
     const key=slotKey();
     if(commit({...context,profiles:{...context.profiles,[key]:{...data,time:Date.now()}},current:key,flags:[]})){
       delete drafts[key];restore();summary();
+      if(matchMedia("(max-width:1000px)").matches)$("setupHeading").focus();
     }
   };
   for(const b of $("dailyPicks").children)b.onclick=()=>{
@@ -172,6 +187,21 @@ function dailyPlan(commit) {
     $("dailyToggle").setAttribute("aria-expanded",String(!$("dailyBody").hidden));
     summary();
   };
+  const params=new URLSearchParams(location.search);
+  if(params.get("demo")==="1" && params.get("example")==="sd"){
+    setTimeout(()=>{
+      if(!entry || locked || context.current || Object.keys(drafts).length)return;
+      f.market.value="spot";f.slot.value=slots[0];restore();
+      f.fix.value="3604.6";f.sd.value="38.3";f.price.value="3646.61";
+      f.price.dispatchEvent(new Event("input",{bubbles:true}));
+      const tip=document.createElement("p");
+      tip.className="sourceTip";
+      tip.textContent="ตัวอย่างจากภาพเก่า · ลองเลือกข่าวและทิศทาง H4 ด้านล่างเพื่อฝึกบันทึก";
+      form.before(tip);
+      if($("dailyBody").hidden)$("dailyToggle").click();
+      $("daily").scrollIntoView({block:"start"});
+    },0);
+  }
   setInterval(summary,15000);
   function snapshot(){
     const r=evaluate();

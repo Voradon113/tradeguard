@@ -53,3 +53,17 @@
  #dailyStats{grid-template-columns:repeat(2,minmax(0,1fr))}
  #dailyPicks button{padding:5px}#daily h3{font-size:15px}
 }
+
+#dailyInputs{display:block}
+.dailyPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#daily .sourceTip{font-size:14px;color:#d9cff9;line-height:1.65;margin:10px 0;background:#29243c;border-radius:9px;padding:10px 12px}
+#daily .easyPrices label{display:grid;grid-template-columns:1fr minmax(110px,34%);align-items:center;gap:2px 12px;padding:10px 0;border-bottom:1px solid #383648;font-size:15px;font-weight:600;color:#fff}
+
+#daily .easyPrices small{grid-column:1;grid-row:2;line-height:1.4}
+#daily .easyPrices input{grid-column:2;grid-row:1/3;margin:0;font-weight:500}
+#daily input::placeholder{color:#918ea6;font-size:14px}
+#daily details{margin-top:12px}#daily summary{cursor:pointer;color:#c9b4ff;font-size:14px;padding:6px 0}
+#daily .dailyPair+small{display:block;margin-top:7px}
+#dailyHint{line-height:1.6;color:#ffda97}#setupHeading{scroll-margin-top:90px}
+#dailyExtra .dailyPair{margin-top:6px}
+@media(max-width:480px){#daily .easyPrices label{font-size:14px;gap:3px 6px}#daily .easyPrices small{font-size:12px}#dailyInputs select{font-size:14px}}
