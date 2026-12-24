@@ -3,11 +3,14 @@ const marketPanel=(()=>{
   const el=id=>document.getElementById(id);
   const toggle=el("toggleMarket"),body=el("marketBody"),charts=el("marketCharts");
   let symbol="both", period="15", dayKey, enabled=false, paused=false;
-  function close(){
-    charts.replaceChildren();
+  function collapse(){
     body.hidden=true;
     toggle.textContent="เปิดกราฟ";
     toggle.setAttribute("aria-expanded","false");
+  }
+  function close(){
+    collapse();
+    charts.replaceChildren();
   }
   function widget(pair){
     // Keep third-party charts in their own origin, separate from TradeGuard sign-in.
@@ -36,7 +39,7 @@ const marketPanel=(()=>{
     if(!enabled || paused)return;
     body.hidden=false;
     toggle.setAttribute("aria-expanded","true");
-    toggle.textContent="ปิดกราฟ";
+    toggle.textContent="พับกราฟ";
     const pairs=symbol==="both"?["XAUUSD","XAGUSD"]:[symbol];
     charts.classList.toggle("dual",pairs.length===2);
     if(charts.dataset.period!==period){
@@ -51,10 +54,11 @@ const marketPanel=(()=>{
     el("drawMode").setAttribute("aria-pressed",String(wide));
     el("drawMode").textContent=wide?"ย่อพื้นที่วาด":"ขยายพื้นที่วาด";
   };
-  toggle.onclick=()=>body.hidden?draw():close();
+  toggle.onclick=()=>body.hidden?draw():collapse();
   for(const group of [el("markets"),el("periods")]){
     for(const btn of group.children)btn.onclick=()=>{
       if(btn.getAttribute("aria-pressed")==="true")return;
+      if(group.id==="periods" && charts.childElementCount && !confirm("เปลี่ยนช่วงเวลาร่วมจะล้างเส้นและกรอบทั้งสองกราฟ หากต้องการเก็บรูปวาด ให้ยกเลิกแล้วเปลี่ยนเวลาด้วยปุ่มในกราฟแทน ต้องการเปลี่ยนต่อไหม?"))return;
       for(const other of group.children)other.setAttribute("aria-pressed",String(other===btn));
       if(group.id==="markets")symbol=btn.value;else period=btn.value;
       draw();

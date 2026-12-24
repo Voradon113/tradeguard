@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="setups.css?v=15">
   <script src="setups.js?v=15" defer></script>
   <link rel="stylesheet" href="market.css?v=13">
-  <script src="market.js?v=14" defer></script>
+  <script src="market.js?v=17" defer></script>
   <link rel="stylesheet" href="sizing.css?v=11">
   <script src="app.js?v=14" defer></script>
 </head>
@@ -117,7 +117,7 @@
           <div id="markets" role="group" aria-label="เลือกกราฟ"><button value="XAUUSD">ทอง</button><button value="XAGUSD">เงิน</button><button value="both" aria-pressed="true">คู่ SMT</button></div>
           <div id="periods" role="group" aria-label="กรอบเวลาร่วม"><button value="5">M5</button><button value="15" aria-pressed="true">M15</button><button value="60">H1</button><button value="240">H4</button><button value="D">D1</button></div>
         </div>
-        <div class="drawingTools"><button id="drawMode" aria-pressed="false">ขยายพื้นที่วาด</button><p>แถบซ้ายเลือก Trend Line หรือ Shapes → Rectangle · เปลี่ยนเวลาด้วยปุ่มในกราฟเพื่อคงเส้น ปุ่มช่วงเวลาร่วมด้านบนหรือปิดกราฟจะโหลดใหม่</p></div>
+        <div class="drawingTools"><button id="drawMode" aria-pressed="false">ขยายพื้นที่วาด</button><p>พับแล้วเปิดในแท็บเดิม รูปวาดยังอยู่ · เปลี่ยนเวลาด้วยปุ่มในกราฟเพื่อเก็บเส้น · รีเฟรช ปิดแท็บ จบวัน หรือเปลี่ยนช่วงเวลาร่วมจะล้างรูปวาด</p></div>
         <div id="marketCharts"></div>
         <p>ราคาอ้างอิง OANDA อาจต่างจากบัญชีจริง · เทียบ SMT ที่เวลาแท่งเดียวกัน การเลื่อนและซูมแต่ละกราฟแยกกัน · เลือก D1 เพื่อดู High/Low ของวันก่อนจากแท่งที่ปิดแล้ว</p>
       </div>
