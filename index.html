@@ -12,8 +12,8 @@
   <script src="supabase.js" defer></script>
   <script src="cloud.js" defer></script>
   <script src="performance.js?v=5" defer></script>
-  <link rel="stylesheet" href="setups.css?v=7">
-  <script src="setups.js?v=7" defer></script>
+  <link rel="stylesheet" href="setups.css?v=8">
+  <script src="setups.js?v=8" defer></script>
   <script src="app.js?v=7" defer></script>
 </head>
 <body>
@@ -105,6 +105,9 @@
             <div class="goldControls"><div><button id="sideBuy" class="buyGold">BUY</button><button id="sideSell" class="sellGold">SELL</button></div>
               <select id="goldTF" aria-label="กรอบเวลา"><option>M1</option><option>M5</option><option selected>M15</option><option>M30</option><option>H1</option><option>H4</option><option>D1</option></select>
             </div>
+            <label id="smtControl" hidden>คู่ที่กวาดระดับเดิม
+              <select id="smtLead"><option value="XAU">ทอง · XAUUSD</option><option value="XAG">เงิน · XAGUSD</option></select>
+            </label>
             <div id="goldExample"></div>
             <p id="goldCaption"></p>
             <small>ภาพจำลองเพื่อเทียบรูปแบบ · ไม่มีข้อมูลราคาสด</small>

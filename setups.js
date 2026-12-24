@@ -1,12 +1,63 @@
 "use strict";
 function goldChecklist({change}) {
   const $=id=>document.getElementById(id);
-  const types=["W2 / M2","W3 / M3","Order Block","Engulfing","Day Sweep","Break & Retest","FVG"];
+  const types=["W2 / M2","W3 / M3","Order Block","Engulfing","Day Sweep","Break & Retest","FVG","Classic Divergence","Hidden Divergence","SMT · Gold / Silver"];
   const frames=["M1","M5","M15","M30","H1","H4","D1"];
   const title=(k,s)=>k<2?(s?"M":"W")+(k+2):types[k];
   function label(t) {
     if(!t || !Number.isInteger(t.k) || !types[t.k] || ![0,1].includes(t.s) || !frames.includes(t.tf))return "";
-    return title(t.k,t.s)+" · "+(t.s?"SELL":"BUY")+" · "+t.tf;
+    const name=t.k===9?"SMT · "+(t.silver?"XAG":"XAU")+" Sweep":title(t.k,t.s);
+    return name+" · "+(t.s?"SELL":"BUY")+" · "+t.tf;
+  }
+  function divergence(k,s,reverse) {
+    const smt=k===9, hidden=k===8;
+    const extended=s?"ยอดสูงขึ้น (HH)":"ฐานต่ำลง (LL)";
+    const contained=s?"ยอดต่ำลง (LH)":"ฐานสูงขึ้น (HL)";
+    const level=s?"High":"Low";
+    const confirm=s?"ปิดต่ำกว่าฐานย่อย":"ปิดสูงกว่ายอดย่อย";
+    if(smt) return [
+      "SMT · XAUUSD กับ XAGUSD เทียบ "+level+" ของแต่ละคู่ในช่วงเวลาเดียวกัน",
+      "ใช้กรอบเวลาเดียวกัน แท่งปิดตรงกัน และแหล่งราคาเดียวกันทั้งสองกราฟ",
+      (reverse?"เงิน":"ทอง")+" กวาด "+level+" เดิม แต่"+(reverse?"ทอง":"เงิน")+"ไม่กวาด "+level+" ของตัวเอง",
+      "ทอง"+confirm+" หลังเกิดความต่าง ตามแผนยืนยัน",
+      "ตัดตัวอย่างนี้ออกหากทั้งคู่กวาดระดับเดิม หรือข้อมูลคนละเวลา"
+    ];
+    return [
+      (hidden?"Hidden · ดูการพักตัวตามแนวโน้ม":"Classic · ดูโอกาสกลับตัว")+" เทียบราคาทองกับ RSI ที่จุด 1 และ 2",
+      (hidden?(s?"แนวโน้มลง · ":"แนวโน้มขึ้น · "):"หลังราคา"+(s?"ขึ้น":"ลง")+" · ")+"ทองทำ"+(hidden?contained:extended),
+      "RSI ทำ"+(hidden?extended:contained)+" ที่เวลาเดียวกับสองจุดบนราคา",
+      "รอแท่งทอง"+confirm+" ตามแผน ไม่ใช้ RSI อย่างเดียว",
+      "ข้ามหากจุดเทียบคนละรอบสวิง แท่งยังไม่ปิด หรือไม่มีการยืนยันจากราคา"
+    ];
+  }
+  function compareChart(k,s,reverse) {
+    const smt=k===9, firstBreak=k===7 || (smt&&!reverse);
+    const x=i=>20+22*i;
+    const panel=(offset,breaks,name,color,osc)=>{
+      const a=breaks?86:109, b=breaks?109:86;
+      const values=[32,42,54,49,a-20,a,a-18,54,44,51,65,59,b-18,b,b-24,54,30,21];
+      const y=v=>offset+27+(s?128-v:v);
+      const code=breaks?(s?"HH":"LL"):(s?"LH":"HL");
+      let g='<text x="12" y="'+(offset+19)+'" fill="'+color+'" font-size="16">'+name+'</text>';
+      for(const v of [36,64,92])g+='<path d="M12 '+y(v)+'H426" stroke="#292c3b"/>';
+      if(osc) {
+        g+='<polyline fill="none" stroke="'+color+'" stroke-width="2.8" stroke-linejoin="round" points="'+values.map((v,i)=>x(i)+','+y(v)).join(' ')+'"/>';
+      } else {
+        for(let i=1;i<values.length;i++){
+          const v=values[i],o=values[i-1], c=y(v)<y(o)?"#52e1bc":"#ff758a";
+          const low=i===5||i===13?v+10:Math.max(o,v)+4;
+          g+='<path d="M'+x(i)+' '+y(Math.min(o,v)-5)+'V'+y(low)+'" stroke="'+c+'" stroke-width="1.6"/><rect x="'+(x(i)-6)+'" y="'+Math.min(y(o),y(v))+'" width="12" height="'+Math.abs(o-v)+'" fill="'+c+'" rx="1.5"/>';
+        }
+      }
+      const v1=y(a+(osc?0:10)),v2=y(b+(osc?0:10));
+      g+='<path d="M'+x(5)+' '+v1+'H352" stroke="'+color+'" opacity=".52" stroke-dasharray="5 5"/><path d="M'+x(5)+' '+v1+'L'+x(13)+' '+v2+'" stroke="'+color+'" stroke-width="2.4"/>';
+      for(const [i,v] of [[5,v1],[13,v2]])g+='<circle cx="'+x(i)+'" cy="'+v+'" r="4.5" fill="'+color+'" stroke="#101119" stroke-width="1.5"/>';
+      g+='<text x="364" y="'+(v2+5)+'" fill="'+color+'" font-size="16">'+code+'</text>';
+      return g;
+    };
+    let grid='<path d="M10 175H428" stroke="#424457"/>';
+    for(const i of [5,13])grid+='<path d="M'+x(i)+' 27V333" stroke="#62667e" stroke-dasharray="3 5"/><text text-anchor="middle" x="'+x(i)+'" y="19" fill="#e5e5f2">'+(i===5?"1":"2")+'</text>';
+    return '<svg viewBox="0 0 438 344" role="img" aria-label="'+divergence(k,s,reverse).slice(0,3).join(' · ')+'">'+grid+panel(0,firstBreak,"XAUUSD","#f7c776",false)+panel(177,!firstBreak,smt?"XAGUSD":"RSI",smt?"#b6d9ff":"#c9a4ff",!smt)+'</svg>';
   }
   function content(k,s) {
     const [a,b,dir,outside,inside,prior,now,level,priorDay]=s?
@@ -113,7 +164,9 @@ function goldChecklist({change}) {
   }
   let k=0,s=0,day,days,stopped,priorCount,priorSetup;
   const tf=$("goldTF"), body=$("goldBody"), buttons=[];
-  const draft=()=>({k,s,tf:tf.value});
+  const silver=$("smtLead");
+  const draft=()=>({k,s,tf:tf.value,...(k===9?{silver:silver.value==="XAG"}:{})});
+  silver.onchange=display;
   const press=(el,on)=>el.setAttribute("aria-pressed",String(on));
   function progress(){
     const checked=$("goldSteps").querySelectorAll(":checked").length;
@@ -123,14 +176,15 @@ function goldChecklist({change}) {
     $("clearSetup").hidden=stopped||!label(day.setup);
   }
   function display(){
-    const info=content(k,s);
+    $("smtControl").hidden=k!==9;
+    const info=k>=7?divergence(k,s,draft().silver):content(k,s);
     for(const opt of tf.options)opt.disabled=k===3&&frames.indexOf(opt.value)<2;
     if(k===3&&frames.indexOf(tf.value)<2)tf.value="M15";
     buttons.forEach((btn,i)=>press(btn,i===k));
     press($("sideBuy"),!s);press($("sideSell"),!!s);
     $("setupName").textContent=label(draft());
     $("setupName").style.color=s?"var(--red)":"var(--green)";
-    $("goldExample").innerHTML=example(k,s);
+    $("goldExample").innerHTML=k>=7?compareChart(k,s,draft().silver):example(k,s);
     $("goldCaption").textContent=info[0];
     $("goldInvalid").textContent=info[4];
     const seen=Object.values(days).flatMap(d=>d.trades).filter(t=>label(t.setup)===label(draft()));
@@ -178,7 +232,7 @@ function goldChecklist({change}) {
     day=entry;days=all;stopped=done;priorCount=entry.trades.length;priorSetup=label(entry.setup);
     const selected=label(day.setup);
     $("setupSummary").textContent=done?"จบวันแล้ว · เปิดดูภาพทบทวนได้":selected?"✓ ไม้ถัดไป  "+selected:"เลือกท่าก่อนเข้าไม้ · มีภาพทั้ง BUY และ SELL";
-    if(changed && selected){k=entry.setup.k;s=entry.setup.s;tf.value=entry.setup.tf;}
+    if(changed && selected){k=entry.setup.k;s=entry.setup.s;tf.value=entry.setup.tf;silver.value=entry.setup.silver?"XAG":"XAU";}
     if(changed && !body.hidden)display();
   }
   return {update,label};
