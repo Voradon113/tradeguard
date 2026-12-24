@@ -429,3 +429,10 @@ button.account:hover,#resetPreset:hover{color:white}
 .demo #syncStatus{color:#ffd48a;font-weight:700;margin-right:auto}
 .demo .hero{outline:1px solid #d6a85f}
 @media(max-width:590px){.syncbar{flex-wrap:wrap;gap:6px}#syncStatus{width:100%}#demoLink{margin-left:0}#demoLink,#resetDemo,#exitDemo{font-size:13px;padding:6px 9px}}
+
+.syncbar{flex-wrap:wrap}
+#pinnedQuote{color:#f6dfb5;font-size:14px;font-weight:550;margin-left:auto;line-height:1.6}
+#pinnedQuote span{color:#ffcc70;text-shadow:0 0 10px #ffcc7055;margin-right:4px}
+.syncbar #demoLink{margin-left:8px}
+@media(max-width:900px){#pinnedQuote{order:5;width:100%;font-size:clamp(12px,3.5vw,14px);text-align:right}.syncbar #demoLink{margin-left:auto}}
+@media(max-width:590px){.syncbar #demoLink{margin-left:0}}
