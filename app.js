@@ -94,6 +94,15 @@
     render();
   };
 
+  const gold=goldChecklist({
+    change:setup=>{
+      if(!sync() || ["lost","done"].includes(R.phase(day))) return false;
+      day.setup=setup;
+      save();
+      notify(setup?"บันทึกท่าสำหรับไม้ถัดไปแล้ว":"ยกเลิกท่าที่เลือกแล้ว");
+      return true;
+    }
+  });
   function render() {
     const p = day.plan, s = R.summarize(day), phase = R.phase(day);
     const stopped = phase === "lost" || phase === "done";
@@ -160,6 +169,7 @@
       box.checked = day.checks[i];
       box.disabled = phase !== "waiting";
     });
+    gold.update(day,store.days,stopped);
     drawPerformance(store.days,session.key,p);
     set("wins",s.win);
     set("flat",s.flat);
@@ -336,6 +346,7 @@
   function openTrade(type) {
     if (!sync()) return;
     kind = type;
+    set("setupTrade",type==="fill"?"":gold.label(day.setup)||"ไม่ได้ระบุท่า · บันทึกผลตามจริงได้");
     tradeForm.reset();
     $("tradeError").hidden = true;
     ["tradeTitle","tradeHelp","inputTitle","saveTrade"].forEach((id,i) => set(id,trades[kind][i]));
@@ -381,7 +392,8 @@
       if (!loss) return;
       loss.value = value;
     } else {
-      day.trades.push({kind,value,note:tradeForm.elements.note.value.trim(),time:new Date().toISOString()});
+      day.trades.push({kind,value,setup:day.setup||null,note:tradeForm.elements.note.value.trim(),time:new Date().toISOString()});
+      day.setup=null;
     }
     $("tradeDialog").close();
     save();
@@ -417,6 +429,7 @@
         const item = element(log,"div","","history-item");
         const detail = element(item,"div",labels[t.kind]);
         element(detail,"span",new Date(t.time).toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Bangkok"})+" น. ไทย","history-time");
+        if (gold.label(t.setup)) element(detail,"small",gold.label(t.setup),"setupTag");
         if (t.note) element(detail,"small",t.note);
         element(item,"b",t.value===null ? "ไม่ระบุยอด" : signed(t.value),t.kind==="win" ? "green" : t.kind==="loss" ? "red" : "");
       }
@@ -424,12 +437,12 @@
     $("historyDialog").showModal();
   };
   $("exportButton").onclick = () => {
-    const rows = [["Trading day","Timestamp UTC","Result","Net USD","SL","TP","RR","PDLL","DD","Accounts","Note","Portfolio USD","Program"]];
+    const rows = [["Trading day","Timestamp UTC","Result","Net USD","SL","TP","RR","PDLL","DD","Accounts","Note","Portfolio USD","Program","Setup"]];
     for (const k of sessions().reverse()) {
       const {trades,plan:p} = store.days[k];
       for (const t of trades) {
         const note = /^[=+@\-\t\r]/.test(t.note) ? "'"+t.note : t.note;
-        rows.push([k,t.time,t.kind,t.value===null ? "" : t.value/100,p.risk,R.takeProfit(p),p.rr,p.limit,p.dd,p.accounts,note,R.sizeOf(p)*1000,R.firms[R.firmOf(p)].name]);
+        rows.push([k,t.time,t.kind,t.value===null ? "" : t.value/100,p.risk,R.takeProfit(p),p.rr,p.limit,p.dd,p.accounts,note,R.sizeOf(p)*1000,R.firms[R.firmOf(p)].name,gold.label(t.setup)]);
       }
     }
     const csv = rows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\r\n");
@@ -470,7 +483,7 @@
   }
   const cloud = startCloud(storageKey, (data, locked) => {
     blocked = locked;
-    for (const id of ["editPlan","sizePicker","checks","discipline","recordButtons","stopped","historyButton"]) $(id).inert = locked;
+    for (const id of ["editPlan","sizePicker","gold","checks","discipline","recordButtons","stopped","historyButton"]) $(id).inert = locked;
     if (data !== undefined) {
       online = data !== null;
       store = data || {days:{}};

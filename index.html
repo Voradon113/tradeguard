@@ -12,7 +12,9 @@
   <script src="supabase.js" defer></script>
   <script src="cloud.js" defer></script>
   <script src="performance.js?v=5" defer></script>
-  <script src="app.js?v=6" defer></script>
+  <link rel="stylesheet" href="setups.css?v=7">
+  <script src="setups.js?v=7" defer></script>
+  <script src="app.js?v=7" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -86,6 +88,37 @@
         <h2><svg class="icon"><use href="#ratio"/></svg>Risk : Reward</h2>
         <div><b id="rrValue"></b><span>ขึ้นไป</span></div>
       </article>
+    </section>
+    <section id="gold" class="panel" aria-label="เช็กลิสต์ท่าเทรดทองคำ">
+      <div class="goldHead">
+        <div class="goldLead"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v4m0 7v4M12 2v3m0 8v5m7-12v4m0 8v4"/><rect x="3" y="8" width="4" height="7"/><rect x="10" y="5" width="4" height="8"/><rect x="17" y="10" width="4" height="8"/></svg><div><h2>เช็กลิสต์ท่าเทรดทอง</h2><small id="setupSummary"></small></div></div>
+        <div class="quickGold">
+          <button id="quickBuy" class="buyGold">W2 · BUY</button>
+          <button id="quickSell" class="sellGold">M2 · SELL</button>
+          <button id="openGold" aria-expanded="false" aria-controls="goldBody">ดูทุกท่า ▾</button>
+        </div>
+      </div>
+      <div id="goldBody" hidden>
+        <div id="goldTypes" role="group" aria-label="ประเภทท่าเทรด"></div>
+        <div class="goldGrid">
+          <div class="goldArt">
+            <div class="goldControls"><div><button id="sideBuy" class="buyGold">BUY</button><button id="sideSell" class="sellGold">SELL</button></div>
+              <select id="goldTF" aria-label="กรอบเวลา"><option>M1</option><option>M5</option><option selected>M15</option><option>M30</option><option>H1</option><option>H4</option><option>D1</option></select>
+            </div>
+            <div id="goldExample"></div>
+            <p id="goldCaption"></p>
+            <small>ภาพจำลองเพื่อเทียบรูปแบบ · ไม่มีข้อมูลราคาสด</small>
+          </div>
+          <div class="goldList">
+            <div class="goldTitle"><h3 id="setupName"></h3><span id="goldCount"></span></div>
+            <p id="goldStats"></p>
+            <div id="goldSteps"></div>
+            <p id="goldInvalid"></p>
+            <button id="useSetup" class="action primary" disabled>ยืนยันสำหรับไม้นี้</button>
+            <button id="clearSetup" hidden>ยกเลิกท่าที่เลือก</button>
+          </div>
+        </div>
+      </div>
     </section>
     <div class="dashboard">
       <section class="panel checklist" aria-labelledby="preTitle">
@@ -251,6 +284,7 @@
   <dialog id="tradeDialog" aria-labelledby="tradeTitle">
     <form id="tradeForm" novalidate>
       <div class="dialog-title"><h2 id="tradeTitle"></h2><button type="button" class="close" aria-label="ปิด"><svg class="icon"><use href="#close"/></svg></button></div>
+      <p id="setupTrade" class="setupTag"></p>
       <p id="tradeHelp" class="help"></p>
       <label id="amountLabel"><span id="inputTitle"></span><input type="number" name="amount" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00"></label>
       <label id="noteLabel">บันทึกสั้น ๆ (ถ้ามี)<input type="text" name="note" placeholder="จุดเข้า เหตุผล หรือสิ่งที่เรียนรู้" maxlength="180"></label>

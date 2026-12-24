@@ -1,0 +1,36 @@
+#gold{margin-top:var(--gap);padding:15px 22px;background:linear-gradient(105deg,#211e20,#191921 50%,#181823);border-color:#493f38}
+.goldHead,.goldLead,.quickGold,.goldControls,.goldControls>div,.goldTitle,#goldTypes{display:flex;align-items:center;gap:8px}
+.goldHead,.goldControls,.goldTitle{justify-content:space-between;flex-wrap:wrap}
+.goldLead{gap:13px}
+#gold .goldLead>.icon{color:#f4c881;width:28px;height:28px}
+#gold h2{font-size:19px}
+#gold small,#goldStats{font-size:13px;color:#bdbcca}
+#gold button:not(.action),#goldTF{font:inherit;font-size:14px;font-weight:600;background:#242532;color:#d2d2e2;border:1px solid #393949;border-radius:10px;padding:8px 13px;min-height:39px;justify-content:center}
+#gold button.buyGold{color:#56e3bf;background:#15332e;border-color:#285548}
+#gold button.sellGold{color:#ff8795;background:#391f2b;border-color:#673240}
+#gold #openGold,#goldTypes button[aria-pressed=true]{color:#ffdb9d;border-color:#7d613c;background:#372c20}
+#gold button[aria-pressed=true].buyGold{background:#52e1bc;color:#09261e}
+#gold button[aria-pressed=true].sellGold{background:#ff8494;color:#340e15}
+#gold button:hover{filter:brightness(1.17)}
+#goldTypes{flex-wrap:wrap;padding:16px 0;margin-top:14px;border-top:1px solid #383440}
+#goldTypes button{flex:1 0 auto}
+.goldGrid{display:grid;grid-template-columns:1.15fr 1fr;gap:22px;align-items:start;margin-bottom:6px}
+.goldArt{padding:16px;background:#101119;border:1px solid #32313e;border-radius:14px}
+#goldExample svg{display:block;width:100%;margin:12px 0;font:600 13px Inter,sans-serif}
+#goldCaption{font-size:15px;font-weight:600;margin-bottom:4px}
+#goldTF{min-width:90px}
+#setupName{font-size:18px;margin:0}
+#goldCount,.setupTag{color:#f6cf8c}
+#goldStats{margin:4px 0 10px}
+#goldSteps label{display:flex;gap:11px;padding:10px 0;border-top:1px solid #32323d;cursor:pointer;font-size:15px;align-items:flex-start}
+#goldSteps input{width:19px;height:19px;flex:none;accent-color:#bb9aff;margin:2px 0 0}
+#goldSteps label:has(:checked){color:#a9e9d8}
+#goldInvalid{color:#ffb6b9;font-size:14px;background:#38242c;border-radius:9px;padding:9px 12px;margin:6px 0 12px}
+#gold #clearSetup{margin:8px auto 0;background:transparent;border:0;font-size:13px}
+.setupTag{font-size:14px;margin-top:6px}
+@media(max-width:900px){.goldGrid{grid-template-columns:1fr}.goldArt{width:100%;max-width:590px;margin:auto}.goldHead{gap:12px}#gold{padding:14px}}
+@media(max-width:700px){.quickGold{width:100%;gap:5px}.quickGold button{flex:1}#gold button:not(.action){padding:6px 7px;font-size:13px}#goldTypes{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}#goldTypes button:nth-child(6){grid-column:span 2}#goldTypes button:last-child{grid-row:2;grid-column:3}#goldTypes button:nth-child(6){grid-column:span 3}#gold h2{font-size:17px}.goldArt{padding:10px}.goldGrid{gap:14px}#goldSteps label,#goldCaption{font-size:14px}.goldLead{gap:8px}#goldExample svg{font-size:15px}}
+@media(max-width:365px){#gold{padding:11px}#gold button:not(.action){padding:5px 3px;font-size:12px}.goldArt{padding:7px}#gold small{font-size:12px}#goldTypes{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+#goldSteps input[type=checkbox]{position:static;opacity:1}
+#gold #goldTypes button[aria-pressed=true]{color:#ffdb9d;border-color:#7d613c;background:#372c20}
