@@ -124,7 +124,7 @@
     }
     platform(p);
     set("sizeName",R.label(p));
-    set("ddValue","จาก DD " + money(p.dd));
+    set("ddValue",(R.firmOf(p)==="combine" ? "DD เริ่มต้น " : "จาก DD ") + money(p.dd));
     set("pdll",money(p.limit));
     set("pdpt",money(p.goal));
     set("maxTrades",p.trades+" ครั้ง");
@@ -169,7 +169,7 @@
   const path = document.querySelector(".path"), stopInfo=document.querySelector("#stopped p");
   const originalPath=path.innerHTML, originalStop=stopInfo.innerHTML;
   function platform(p) {
-    const firm=R.firmOf(p), top=firm==="topstep", cfd=firm==="ftmo";
+    const firm=R.firmOf(p), top=firm==="topstep" || firm==="combine", cfd=firm==="ftmo";
     const def=R.firms[firm];
     const rows=[
       ["เพดานขาดทุนส่วนตัว",cfd?"เช็กผลสุทธิรวมสถานะเปิดและค่าใช้จ่าย":"ตรวจระยะห่างจากเส้นขาดทุน EOD ล่าสุด"],
@@ -186,6 +186,10 @@
     else {
       path.textContent=def.name+(cfd?" · วันบัญชีเริ่ม 00:00 ปราก":" · DD เลื่อนตามยอดสิ้นวัน");
       stopInfo.textContent="ตรวจสถานะและคำสั่งค้างบนแพลตฟอร์ม ยืนยันว่าหยุดเทรดครบทุกพอร์ต";
+    }
+    if(firm==="combine") {
+      path.textContent="TopstepX · Trading Combine · EOD";
+      document.querySelector("#checks .item small").textContent="เช็กระยะถึง MLL ล่าสุดก่อนตั้งเพดานส่วนตัว";
     }
     set("lockCaption",top?"ล็อกใน TopstepX แล้ว":"หยุดเทรดครบทุกพอร์ตแล้ว");
     set("planNote",top?"แผนส่วนตัวต่อพอร์ต ต้องตั้งค่าและล็อกใน TopstepX เอง":
@@ -205,7 +209,7 @@
     const firm=R.firmOf(p), def=R.firms[firm];
     firmSelect.value=firm;
     fields.contracts.closest("label").hidden=firm==="ftmo";
-    set("sizeHint",firm==="ftmo"?"DD เริ่มต้น 10% · ล็อตขึ้นกับสินทรัพย์และ SL":
+    set("sizeHint",firm==="combine"?"MLL เลื่อนขึ้นตามยอดสิ้นวัน ตรวจเส้นจริงใน TopstepX ระหว่างวัน":firm==="ftmo"?"DD เริ่มต้น 10% · ล็อตขึ้นกับสินทรัพย์และ SL":
       (firm==="topstep"?"DD คงที่":"DD เริ่มต้นแบบเลื่อนสิ้นวัน")+" · ปัด MGC ลง");
     $("rulesLink").href=def.url;
     $("sizes").replaceChildren();

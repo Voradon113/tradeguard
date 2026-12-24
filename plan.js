@@ -5,6 +5,7 @@ const RiskPlan = (() => {
   const keys = Object.keys(defaults);
   const firms = {
     topstep:{name:"Topstep Static",dd:{25:1000,50:2000,100:4000,150:6000},type:"Static",url:"https://help.topstep.com/en/articles/15520357-topstep-labs"},
+    combine:{name:"Topstep Trading Combine · EOD",dd:{50:2000,100:3000,150:4500},type:"EOD",url:"https://help.topstep.com/en/articles/8284204-what-is-the-maximum-loss-limit"},
     ftmo:{name:"FTMO Standard · CFD 2-Step",dd:{10:1000,25:2500,50:5000,100:10000,200:20000},type:"CFD · 2-Step",url:"https://ftmo.com/en/trading-objectives/"},
     lucid:{name:"LucidFlex",dd:{25:1000,50:2000,100:3000,150:4500},type:"EOD",url:"https://support.lucidtrading.com/en/articles/12945815-lucidflex-drawdown"},
     mffu:{name:"MFFU Pro",dd:{50:2000,100:3000,150:4500},type:"EOD",url:"https://help.myfundedfutures.com/en/articles/17573707-comprehensive-look-into-redesigned-pro-plan"}
@@ -15,6 +16,7 @@ const RiskPlan = (() => {
   function label(p) {
     const size=sizeOf(p)+"K", firm=firmOf(p);
     if(firm==="topstep") return "Topstep "+size+" Static";
+    if(firm==="combine") return "Topstep "+size+" EOD";
     return (firm==="ftmo" ? "FTMO CFD" : firms[firm].name)+" "+size;
   }
   function preset(sizeK, accounts=defaults.accounts,firm="topstep") {
