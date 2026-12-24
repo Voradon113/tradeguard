@@ -21,13 +21,14 @@ const marketPanel=(()=>{
     head.append(name,link);
     const config={autosize:true,width:"100%",height:"100%",symbol:ticker,interval:period,
       timezone:"Asia/Bangkok",theme:"dark",style:"1",backgroundColor:"rgba(16,17,25,1)",
-      hide_top_toolbar:true,hide_side_toolbar:true,allow_symbol_change:false,
+      hide_top_toolbar:false,hide_side_toolbar:false,allow_symbol_change:false,
       hide_volume:true,save_image:false,studies:["RSI@tv-basicstudies"],
       support_host:"https://www.tradingview.com",utm_source:location.hostname,
       utm_medium:"widget",utm_campaign:"advanced-chart"};
     frame.title=pair+" "+period+" RSI 14";
     frame.referrerPolicy="origin";
     frame.src="https://www.tradingview-widget.com/embed-widget/advanced-chart/?locale=en#"+encodeURIComponent(JSON.stringify(config));
+    box.dataset.pair=pair;
     box.append(head,frame);
     return box;
   }
@@ -38,8 +39,18 @@ const marketPanel=(()=>{
     toggle.textContent="ปิดกราฟ";
     const pairs=symbol==="both"?["XAUUSD","XAGUSD"]:[symbol];
     charts.classList.toggle("dual",pairs.length===2);
-    charts.replaceChildren(...pairs.map(widget));
+    if(charts.dataset.period!==period){
+      charts.replaceChildren();
+      charts.dataset.period=period;
+    }
+    for(const pair of pairs)if(!charts.querySelector('[data-pair="'+pair+'"]'))charts.append(widget(pair));
+    for(const pane of charts.children)pane.hidden=!pairs.includes(pane.dataset.pair);
   }
+  el("drawMode").onclick=()=>{
+    const wide=charts.classList.toggle("drawing");
+    el("drawMode").setAttribute("aria-pressed",String(wide));
+    el("drawMode").textContent=wide?"ย่อพื้นที่วาด":"ขยายพื้นที่วาด";
+  };
   toggle.onclick=()=>body.hidden?draw():close();
   for(const group of [el("markets"),el("periods")]){
     for(const btn of group.children)btn.onclick=()=>{
