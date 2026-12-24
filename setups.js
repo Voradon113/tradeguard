@@ -7,7 +7,7 @@ function goldChecklist({change}) {
   function label(t) {
     if(!t || !Number.isInteger(t.k) || !types[t.k] || ![0,1].includes(t.s) || !frames.includes(t.tf))return "";
     const name=t.k===9?"SMT · "+(t.silver?"XAG":"XAU")+" Sweep":title(t.k,t.s);
-    return name+" · "+(t.s?"SELL":"BUY")+" · "+t.tf;
+    return name+" · "+(t.s?"SELL":"BUY")+" · "+t.tf+(t.k===0&&t.five?" · 1–5":"");
   }
   function divergence(k,s,reverse) {
     const smt=k===9, hidden=k===8;
@@ -103,6 +103,50 @@ function goldChecklist({change}) {
     ][k];
   }
   // Screen coordinates for bullish examples. Reflect all OHLC values for sells.
+  function fiveChart(sell){
+    const y=v=>sell?v:320-v, x=i=>12+14*i;
+    const points=[201,172,138,108,74,90,116,130,120,144,129,102,110,78,68,98,126,176,197,215,191,168,158,183,215,262,299];
+    const accents=["#bbabff","#85ccff","#ffcd7b","#85ccff","#ffcd7b"];
+    const pins=[[4,64,-24],[9,150,24],[14,38,-22],[19,224,23],[22,147,-24]];
+    const direction=sell?"SELL":"BUY", ink=sell?"#ff8795":"#57e4bc";
+    let svg='<svg viewBox="0 0 460 320" role="img" aria-label="'+(sell?"M2 SELL":"W2 BUY")+' กฎ 1 ถึง 5 ลำดับตามเช็กลิสต์"><title>1 Swing · 2 Neckline · 3 Sweep · 4 Break · 5 Retest</title>';
+    for(let i=0;i<8;i++)svg+='<path d="M0 '+(20+40*i)+'h460" stroke="#242637"/>';
+    function text(x,v,t,color,anchor="middle"){
+      svg+='<text x="'+x+'" y="'+y(v)+'" text-anchor="'+anchor+'" dominant-baseline="central" fill="'+color+'" style="font-size:16px;font-weight:650">'+t+'</text>';
+    }
+    function level(i,v,to,color){
+      svg+='<path d="M'+x(i)+' '+y(v)+'H'+to+'" stroke="'+color+'" stroke-width="1.5" stroke-dasharray="5 4"/>';
+    }
+    level(4,64,225,accents[2]);level(9,150,457,accents[1]);
+    level(24,126,457,"#ff8998");level(24,297,457,"#55dfbc");
+    svg+='<rect x="334" y="'+Math.min(y(126),y(183))+'" width="96" height="57" fill="#fa6079" opacity=".09"/><rect x="334" y="'+Math.min(y(183),y(297))+'" width="96" height="114" fill="#48daba" opacity=".09"/>';
+    points.forEach((c,i)=>{
+      const o=points[i-1]??219,hi=({4:64,14:38,22:147})[i]??Math.min(o,c)-4,lo=({9:150,19:224})[i]??Math.max(o,c)+5;
+      const color=y(c)<y(o)?"#40d6b1":"#fb7185";
+      svg+='<path d="M'+x(i)+' '+y(hi)+'V'+y(lo)+'" stroke="'+color+'" stroke-width="1.6"/><rect x="'+(x(i)-4.5)+'" y="'+Math.min(y(o),y(c))+'" width="9" height="'+Math.abs(o-c)+'" rx="1.5" fill="'+color+'"/>';
+    });
+    text(249,39,"Sweep",accents[2]);text(402,165,"Neckline",accents[1]);
+    text(218,205,"Break",accents[1]);text(321,94,"Retest",accents[4]);
+    text(412,109,"SL", "#ff8998");text(407,184,direction,ink);text(413,280,"TP","#55dfbc");
+    pins.forEach(([i,v,d],j)=>{
+      svg+='<g class="rulePin"><path d="M'+x(i)+' '+y(v)+'V'+y(v+d)+'" stroke="'+accents[j]+'"/><circle cx="'+x(i)+'" cy="'+y(v+d)+'" r="13" fill="'+accents[j]+'"/>';
+      text(x(i),v+d,j+1,"#12131e");svg+='</g>';
+    });
+    return svg+'</svg>';
+  }
+  const fiveSteps=sell=>sell?[
+    "หา High แรก แล้วขีดเส้นที่ยอด",
+    "ใช้ Low ระหว่างสองยอดเป็น Neckline",
+    "ยอดที่สองกวาด High ข้อ 1 แล้วปิดกลับลงมา",
+    "แท่งปิดต่ำกว่า Neckline ไม่ใช่แค่ไส้หลุด",
+    "ราคาย้อนทดสอบแนวรับเดิมเป็นแนวต้าน แล้วปิดกลับลง"
+  ]:[
+    "หา Low แรก แล้วขีดเส้นที่ฐาน",
+    "ใช้ High ระหว่างสองฐานเป็น Neckline",
+    "ฐานที่สองกวาด Low ข้อ 1 แล้วปิดกลับขึ้นมา",
+    "แท่งปิดเหนือ Neckline ไม่ใช่แค่ไส้ทะลุ",
+    "ราคาย้อนทดสอบแนวต้านเดิมเป็นแนวรับ แล้วปิดกลับขึ้น"
+  ];
   function example(k,s) {
     const sets=[
       [58,83,111,144,133,102,82,99,120,151,158,123,95,70,47,30],
@@ -165,13 +209,15 @@ function goldChecklist({change}) {
   let k=0,s=0,day,days,stopped,priorCount,priorSetup;
   const tf=$("goldTF"), body=$("goldBody"), buttons=[];
   const silver=$("smtLead");
-  const draft=()=>({k,s,tf:tf.value,...(k===9?{silver:silver.value==="XAG"}:{})});
+  const draft=()=>({k,s,tf:tf.value,...(k===0?{five:true}:{}),...(k===9?{silver:silver.value==="XAG"}:{})});
   silver.onchange=display;
   const press=(el,on)=>el.setAttribute("aria-pressed",String(on));
   function progress(){
     const checked=$("goldSteps").querySelectorAll(":checked").length;
-    $("goldCount").textContent=checked+" / 4";
-    $("useSetup").disabled=stopped||checked!==4;
+    const boxes=$("goldSteps").querySelectorAll("input");
+    $("goldExample").querySelectorAll(".rulePin").forEach((pin,i)=>pin.classList.toggle("seen",boxes[i].checked));
+    $("goldCount").textContent=k===0?(checked-Number(boxes[5].checked))+" / 5"+(boxes[5].checked?" · SL ✓":""):checked+" / 4";
+    $("useSetup").disabled=stopped||checked!==boxes.length;
     $("useSetup").textContent=stopped?"จบวันแล้ว · ดูภาพได้":label(day.setup)===label(draft())?"ยืนยันแล้ว ✓":"ยืนยันสำหรับไม้นี้";
     $("clearSetup").hidden=stopped||!label(day.setup);
   }
@@ -184,15 +230,15 @@ function goldChecklist({change}) {
     press($("sideBuy"),!s);press($("sideSell"),!!s);
     $("setupName").textContent=label(draft());
     $("setupName").style.color=s?"var(--red)":"var(--green)";
-    $("goldExample").innerHTML=k>=7?compareChart(k,s,draft().silver):example(k,s);
-    $("goldCaption").textContent=info[0];
-    $("goldInvalid").textContent=info[4];
+    $("goldExample").innerHTML=k===0?fiveChart(s):k>=7?compareChart(k,s,draft().silver):example(k,s);
+    $("goldCaption").textContent=k===0?"กฎของฉัน 1–5 · รอแท่งปิดยืนยันที่จุด 5 ก่อนพิจารณา "+(s?"Sell":"Buy")+" · ตัวอย่าง SL "+(s?"เหนือยอดย่อย":"ใต้ฐานย่อย")+" ที่จุด 5 · TP 2R":info[0];
+    $("goldInvalid").textContent=k===0?"ถ้าไม่มี Retest ให้ข้ามไม้ · เลือก SL จากโครงสร้างก่อนคำนวณขนาดไม้":info[4];
     const seen=Object.values(days).flatMap(d=>d.trades).filter(t=>label(t.setup)===label(draft()));
     $("goldStats").textContent="เคยบันทึกท่านี้ในกรอบเวลานี้ "+seen.length+" ไม้";
     const plan=day.plan, cap=RiskPlan.firmOf(plan)==="ftmo"?RiskPlan.goldLots(plan)+" lot":plan.contracts+" MGC";
-    const steps=[...info.slice(1,4),"กำหนด SL แล้ว เสี่ยงไม่เกิน $"+plan.risk+" · ไม่เกิน "+cap+" · R:R อย่างน้อย 1:"+plan.rr];
+    const steps=[...(k===0?fiveSteps(s):info.slice(1,4)),"กำหนด SL แล้ว เสี่ยงไม่เกิน $"+plan.risk+" · ไม่เกิน "+cap+" · R:R อย่างน้อย 1:"+plan.rr];
     $("goldSteps").replaceChildren();
-    steps.forEach(text=>{
+    steps.forEach((text,i)=>{
       const row=document.createElement("label"), box=document.createElement("input");
       box.type="checkbox";box.disabled=stopped;box.checked=label(draft())===label(day.setup);
       box.onchange=()=>{
@@ -203,7 +249,9 @@ function goldChecklist({change}) {
         }
         progress();
       };
-      row.append(box,document.createTextNode(text));$("goldSteps").append(row);
+      row.append(box);
+      if(k===0){const badge=document.createElement("b");badge.className="ruleNo";badge.textContent=i===5?"SL":i+1;row.append(badge);}
+      row.append(document.createTextNode(text));$("goldSteps").append(row);
     });
     progress();
   }
@@ -225,13 +273,13 @@ function goldChecklist({change}) {
   tf.onchange=display;
   $("clearSetup").onclick=()=>{if(change(null))display();};
   $("useSetup").onclick=()=>{
-    if(!stopped && $("goldSteps").querySelectorAll(":checked").length===4 && change(draft()))expand(false);
+    if(!stopped && $("goldSteps").querySelectorAll(":checked").length===(k===0?6:4) && change(draft()))expand(false);
   };
   function update(entry,all,done){
     const changed=day!==entry || stopped!==done || priorCount!==entry.trades.length || priorSetup!==label(entry.setup);
     day=entry;days=all;stopped=done;priorCount=entry.trades.length;priorSetup=label(entry.setup);
     const selected=label(day.setup);
-    $("setupSummary").textContent=done?"จบวันแล้ว · เปิดดูภาพทบทวนได้":selected?"✓ ไม้ถัดไป  "+selected:"เลือกท่าก่อนเข้าไม้ · มีภาพทั้ง BUY และ SELL";
+    $("setupSummary").textContent=done?"จบวันแล้ว · เปิดดูภาพทบทวนได้":selected?"✓ ไม้ถัดไป  "+selected:"กฎ 1–5 พร้อมภาพ · เลือก BUY หรือ SELL";
     if(changed && selected){k=entry.setup.k;s=entry.setup.s;tf.value=entry.setup.tf;silver.value=entry.setup.silver?"XAG":"XAU";}
     if(changed && !body.hidden)display();
   }

@@ -46,3 +46,10 @@
  #goldTypes button:nth-child(n+8){grid-column:span 2}
  #gold #goldTypes button{padding:6px 3px;line-height:1.35}
 }
+
+#goldSteps .ruleNo{background:#bbabff;color:#12131e;flex:none;border-radius:50%;width:23px;height:23px;display:grid;place-items:center;font:700 14px/1 sans-serif}
+#goldSteps :is(label:nth-child(2),label:nth-child(4)) .ruleNo{background:#85ccff}
+#goldSteps :is(label:nth-child(3),label:nth-child(5)) .ruleNo{background:#ffcd7b}
+#goldSteps label:nth-child(6) .ruleNo{background:#ffa2ae;font-size:12px}
+#goldExample .rulePin.seen circle{fill:#61efbf;stroke:white;stroke-width:2}
+#goldCount{white-space:nowrap}
