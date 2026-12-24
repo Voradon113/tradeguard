@@ -7,12 +7,12 @@
   <meta name="robots" content="noindex,nofollow">
   <title>TradeGuard • เช็กลิสต์ก่อนเทรด</title>
   <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
   <script src="plan.js?v=5" defer></script>
   <script src="supabase.js" defer></script>
   <script src="cloud.js" defer></script>
   <script src="performance.js?v=5" defer></script>
-  <script src="app.js?v=5" defer></script>
+  <script src="app.js?v=6" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -52,8 +52,12 @@
   <main class="wrap">
     <div class="syncbar">
       <span role="status" id="syncStatus">กำลังตรวจบัญชี…</span>
+      <a id="demoLink" href="?demo=1" target="_blank" rel="noopener noreferrer">ทดลองเทรด ↗</a>
+      <button id="resetDemo" hidden>รีเซ็ตผลทดลอง</button>
+      <a id="exitDemo" href="?v=6" hidden>กลับโหมดจริง</a>
       <button id="accountBtn" class="tool" disabled>บัญชี</button>
     </div>
+    <p id="demoInfo" hidden>ข้อมูลจำลองเฉพาะแท็บนี้ ไม่ซิงก์บัญชีจริง · รีเซ็ตได้ทุกเมื่อโดยคงค่าพอร์ตทดลองไว้</p>
     <noscript>เปิด JavaScript เพื่อใช้เช็กลิสต์และบันทึกผลเทรด</noscript>
     <p id="storageWarning" class="warning" role="alert" hidden></p>
     <section class="hero" aria-labelledby="rule">

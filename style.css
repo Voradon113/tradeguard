@@ -420,3 +420,12 @@ button.account:hover,#resetPreset:hover{color:white}
 #guardNote{white-space:pre-line;overflow-wrap:anywhere;color:#d6c5ff;flex:1;min-width:140px}
 #guardForm label{display:block;margin-top:12px}
 @media(max-width:410px){.discipline{font-size:13px;gap:6px}#arm,#endDay{padding:7px}#arm .icon{display:none}}
+#demoLink,#resetDemo,#exitDemo{font-weight:600;font-size:14px;text-decoration:none;color:#ffd48a;padding:6px 12px;border-radius:9px;background:#342919;border:1px solid #795d32;white-space:nowrap}
+#demoLink{margin-left:auto}
+#exitDemo{background:transparent;border-color:#494556;color:#ddd8f3}
+#resetDemo{color:#241b0c;background:#ffce79}
+#demoInfo{font-size:14px;color:#f9d18d;margin:0 0 12px}
+.demo .syncbar{flex-wrap:wrap}
+.demo #syncStatus{color:#ffd48a;font-weight:700;margin-right:auto}
+.demo .hero{outline:1px solid #d6a85f}
+@media(max-width:590px){.syncbar{flex-wrap:wrap;gap:6px}#syncStatus{width:100%}#demoLink{margin-left:0}#demoLink,#resetDemo,#exitDemo{font-size:13px;padding:6px 9px}}

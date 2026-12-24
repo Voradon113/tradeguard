@@ -7,7 +7,10 @@
   const planForm = $("planForm"), tradeForm = $("tradeForm");
   const fields = planForm.elements;
   const amount = tradeForm.elements.amount;
-  const storageKey = "tradeguard:topstep:v1";
+  const params=new URLSearchParams(location.search);
+  const demo=params.get("demo")==="1";
+  const storageKey = demo ? "tradeguard:demo:v1" : "tradeguard:topstep:v1";
+  const storage = () => demo ? sessionStorage : localStorage;
   const money = (num, fixed=false) => "$" + num.toLocaleString("en-US", {minimumFractionDigits:fixed ? 2 : 0, maximumFractionDigits:2});
   const signed = n => (n < 0 ? "−" : n > 0 ? "+" : "") + money(Math.abs(n) / 100, true);
   const number = n => n.toLocaleString("en-US", {maximumFractionDigits:2});
@@ -32,7 +35,7 @@
     if (online || blocked) return;
     if (!storageOK) return;
     try {
-      const raw = localStorage.getItem(storageKey);
+      const raw = storage().getItem(storageKey);
       if (raw === previous) return;
       const data = JSON.parse(raw);
       if (!data?.days || Object.values(data.days).some(d => R.validate(d.plan) || d.checks.length !== 5 || !Array.isArray(d.trades))) {
@@ -51,7 +54,7 @@
     } else if (storageOK) {
       try {
         previous = JSON.stringify(store);
-        localStorage.setItem(storageKey,previous);
+        storage().setItem(storageKey,previous);
       } catch { warnStorage(); }
     }
     render();
@@ -98,13 +101,14 @@
     const profit = money(R.takeProfit(p));
     const count = day.checks.filter(Boolean).length;
     document.body.dataset.state = phase;
+    if (!demo) $("demoLink").href="?demo=1&firm="+R.firmOf(p)+"&size="+R.sizeOf(p);
     $("date").dateTime = session.key;
     set("date",formatDay(session.key));
     $("date").title = "วันเทรดตามรอบ 17:00 น. ชิคาโก";
     set("nextSession","เช็กใหม่ " + session.next.toLocaleString("th-TH", {
       timeZone:"Asia/Bangkok",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"
     }) + " น. เวลาไทย");
-    set("status",lost ? "หยุดเทรดแล้ว" : stopped ? "จบวันแล้ว" : ready ? "เช็กครบแล้ว" : "รอเช็กก่อนเทรด");
+    set("status",(demo?"ทดลอง · ":"")+(lost ? "หยุดเทรดแล้ว" : stopped ? "จบวันแล้ว" : ready ? "เช็กครบแล้ว" : "รอเช็กก่อนเทรด"));
     if (quoteDay !== session.key) {
       quoteDay = session.key;
       quoteIndex = (Date.parse(quoteDay) / 86400000) % quotes.length;
@@ -123,6 +127,14 @@
       $(id).classList.toggle("long",value.length>6);
     }
     platform(p);
+    if (demo) {
+      set("planNote","โหมดทดลอง · ไม่ต้องเปลี่ยนค่าบนแพลตฟอร์มจริง");
+      if(stopped){
+        set("reminder","จบรอบทดลองแล้ว กดรีเซ็ตผลทดลองด้านบนเพื่อเริ่มใหม่");
+        document.querySelector("#stopped p").textContent="รอบนี้เป็นการจำลองเท่านั้น ไม่ต้องล็อกบัญชีจริง";
+        set("lockCaption","จำลองการหยุดเทรดแล้ว");
+      }
+    }
     set("sizeName",R.label(p));
     set("ddValue",(R.firmOf(p)==="combine" ? "DD เริ่มต้น " : "จาก DD ") + money(p.dd));
     set("pdll",money(p.limit));
@@ -310,7 +322,7 @@
     if (p.firm!==R.firmOf(day.plan) || draftSize!==R.sizeOf(day.plan) || R.keys.some(k => p[k] !== day.plan[k])) {
       day = R.newDay(p);
       save();
-      notify("บันทึกแผนแล้ว ตรวจค่าบนแพลตฟอร์ม ก่อนเทรด");
+      notify(demo?"บันทึกแผนทดลองแล้ว":"บันทึกแผนแล้ว ตรวจค่าบนแพลตฟอร์มก่อนเทรด");
     }
     $("settingsDialog").close();
   };
@@ -331,6 +343,7 @@
     $("noteLabel").hidden = kind === "fill";
     $("saveTrade").className = "action " + (kind === "loss" ? "danger" : "primary");
     amount.min = kind === "win" ? "0.01" : "-99999999";
+    if(demo && type==="loss") set("tradeHelp","จำลองการหยุดเทรด รีเซ็ตผลทดลองได้โดยไม่กระทบบัญชีจริง");
     $("tradeDialog").showModal();
     if (kind === "win" || kind === "fill") amount.focus();
   }
@@ -423,7 +436,7 @@
     const url = URL.createObjectURL(new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"}));
     const link = document.createElement("a");
     link.href = url;
-    link.download = "TradeGuard-"+session.key+".csv";
+    link.download = (demo?"TradeGuard-DEMO-":"TradeGuard-")+session.key+".csv";
     link.click();
     setTimeout(()=>URL.revokeObjectURL(url),2000);
   };
@@ -433,6 +446,28 @@
   window.addEventListener("pageshow",sync);
   document.addEventListener("visibilitychange",sync);
   setInterval(sync,15000);
+  if (demo) {
+    document.body.classList.add("demo");
+    document.title="ทดลอง • TradeGuard";
+    $("accountBtn").hidden=$("demoLink").hidden=true;
+    $("resetDemo").hidden=$("exitDemo").hidden=$("demoInfo").hidden=false;
+    set("syncStatus","โหมดทดลอง");
+    const firm=R.firmOf({firm:params.get("firm")});
+    const size=R.sizeOf({firm,sizeK:Number(params.get("size"))});
+    store.plan=R.preset(size,firm==="topstep"?5:1,firm);
+    blocked=false;
+    sync();
+    $("resetDemo").onclick=()=>{
+      if(!confirm("ล้างประวัติทดลองทั้งหมด เช็กลิสต์ และการล็อกในแท็บนี้ โดยคงแผนทดลองไว้? ข้อมูลจริงจะไม่เปลี่ยน"))return;
+      const plan=day.plan;
+      store={days:{},plan};
+      session=R.session();
+      day=R.newDay(plan);
+      save();
+      notify("รีเซ็ตแล้ว เริ่มทดลองรอบใหม่ได้เลย");
+    };
+    return;
+  }
   const cloud = startCloud(storageKey, (data, locked) => {
     blocked = locked;
     for (const id of ["editPlan","sizePicker","checks","discipline","recordButtons","stopped","historyButton"]) $(id).inert = locked;
