@@ -61,12 +61,12 @@ const marketPanel=(()=>{
     };
   }
   function update(ready,stopped,demo,key){
-    enabled=!stopped && (demo||ready);
+    enabled=!stopped;
     if(!enabled || key!==dayKey || paused)close();
     dayKey=key;
     toggle.disabled=!enabled||paused;
     el("marketStatus").textContent=stopped?"จบวันแล้ว · ปิดกราฟจนถึงรอบถัดไป":
-      !enabled?"เช็กความเสี่ยงให้ครบ 5 ข้อเพื่อเปิดกราฟ":
+      !ready&&!demo?"เปิดดูกราฟได้เลย · เช็กความเสี่ยง 5 ข้อก่อนเทรด":
       "TradingView · OANDA · RSI 14 · เวลาไทย"+(demo?" · ราคาอ้างอิงในโหมดทดลอง":"");
   }
   function pause(on){

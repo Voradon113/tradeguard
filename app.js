@@ -191,7 +191,7 @@
     set("reminder",stopped
       ? day.platformLock ? "วันนี้พอแค่นี้ ปิดกราฟแล้วพัก เจอกันวันเทรดถัดไป" : "ไม่มีไม้ถัดไปวันนี้ กด Lock Trading ใน TopstepX ให้ครบทุกพอร์ต"
       : ready ? "รอเฉพาะจังหวะตามแผน ห้ามขยาย SL ห้ามเทรดแก้มือ"
-      : "ตั้งค่าความเสี่ยงก่อนเปิดกราฟทุกวัน\nห้ามขยาย SL ห้ามเทรดแก้มือ");
+      : "ตั้งค่าความเสี่ยงก่อนเทรดทุกวัน\nห้ามขยาย SL ห้ามเทรดแก้มือ");
     for (const [id,value] of Object.entries({limitValue:money(p.limit), slValue:money(p.risk), tpValue:profit, rrValue:"1:" + number(p.rr)})) {
       set(id,value);
       $(id).classList.toggle("long",value.length>6);
