@@ -94,12 +94,17 @@
     render();
   };
 
-  const daily=dailyPlan(value=>{
-    if(!sync() || ["lost","done"].includes(R.phase(day))) return false;
-    day.analysis=value;
-    save();
-    return true;
-  });
+  // Keep earlier SD reviews readable in history and CSV exports.
+  const daily=(()=>{
+    const fmt=v=>v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const description=r=>r?"ชุด "+r.pick+" · "+r.pct+"% · "+(r.ok?"ครบตามแผน":"ยังไม่ครบ")+" · "+r.p.market+" "+r.p.slot+" · "+fmt((r.p.price-r.p.fix)/r.p.sd)+" SD":"";
+  function csv(r){
+    if(!r)return Array(13).fill("");
+    const p=r.p;
+    return [description(r),r.pick==="C"?"":r.flags[2],r.flags[3],p.fix,p.sd,p.price,p.regime,p.flip,p.pain,p.call,p.put,p.news,p.bias];
+  }
+  return {description,csv};
+  })();
   const gold=goldChecklist({
     change:setup=>{
       if(!sync() || ["lost","done"].includes(R.phase(day))) return false;
@@ -166,7 +171,6 @@
     const count = day.checks.filter(Boolean).length;
     document.body.dataset.state = phase;
     marketPanel.update(ready,stopped,demo,session.key);
-    daily.update(day,store.days,phase,blocked);
     if (!demo) $("demoLink").href="?demo=1&firm="+R.firmOf(p)+"&size="+R.sizeOf(p);
     $("date").dateTime = session.key;
     set("date",formatDay(session.key));
@@ -407,8 +411,7 @@
   function openTrade(type) {
     if (!sync()) return;
     kind = type;
-    const tradeReview=daily.snapshot();
-    set("setupTrade",type==="fill"?"":[gold.label(day.setup),daily.description(tradeReview)].filter(Boolean).join(" · ")||"ไม่ได้ระบุท่า · บันทึกผลตามจริงได้");
+    set("setupTrade",type==="fill"?"":gold.label(day.setup)||"ไม่ได้ระบุท่า · บันทึกผลตามจริงได้");
     tradeForm.reset();
     amount.disabled=false;
     $("exitChoice").hidden=$("timeFields").hidden=$("initialRisk").disabled=kind!=="time";
@@ -473,9 +476,8 @@
     } else {
       if(timed)day.ended=true;
       const result=timed?(value>0?"win":value<0?"loss":"flat"):kind;
-      day.trades.push({kind:result,value,...(timed?{timeExit:true,initialRisk:R.cents($("initialRisk").valueAsNumber)}:{}),review:daily.snapshot(),setup:day.setup||null,note:tradeForm.elements.note.value.trim(),time:new Date().toISOString()});
+      day.trades.push({kind:result,value,...(timed?{timeExit:true,initialRisk:R.cents($("initialRisk").valueAsNumber)}:{}),setup:day.setup||null,note:tradeForm.elements.note.value.trim(),time:new Date().toISOString()});
       day.setup=null;
-      if(day.analysis)day.analysis.flags=[];
     }
     $("tradeDialog").close();
     save();
@@ -570,7 +572,7 @@
   const cloud = startCloud(storageKey, (data, locked) => {
     blocked = locked;
     marketPanel.pause(locked);
-    for (const id of ["editPlan","sizePicker","sizing","daily","gold","checks","discipline","recordButtons","stopped","historyButton"]) $(id).inert = locked;
+    for (const id of ["editPlan","sizePicker","sizing","gold","checks","discipline","recordButtons","stopped","historyButton"]) $(id).inert = locked;
     if (data !== undefined) {
       sizingKey="";online = data !== null;
       store = data || {days:{}};

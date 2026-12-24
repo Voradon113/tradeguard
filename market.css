@@ -32,3 +32,14 @@
  #market p{font-size:12px}
  #market .marketHead{gap:5px}
 }
+
+.drawingTools p{font-weight:450;font-size:13px;color:#bdbace}
+.drawingTools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.drawingTools button{color:#d4cbe9;background:#242333;justify-content:center;border:1px solid #443e5c;min-height:41px;border-radius:9px;font-size:14px;padding:7px}
+.drawingTools [aria-pressed=true]{background:#493670;border-color:#a684ed;color:white}
+.drawingTools{margin-bottom:12px;gap:12px}
+.drawingTools p{flex:1;min-width:200px}
+#marketCharts.drawing{grid-template-columns:minmax(0,1fr)}
+#marketCharts.drawing iframe{height:78vh;min-height:500px}
+#marketCharts.dual:not(.drawing) iframe{min-height:390px}
+#marketCharts>div[data-pair=XAUUSD]{order:-1}

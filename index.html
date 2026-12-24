@@ -14,12 +14,10 @@
   <script src="performance.js?v=5" defer></script>
   <link rel="stylesheet" href="setups.css?v=8">
   <script src="setups.js?v=8" defer></script>
-  <link rel="stylesheet" href="market.css?v=9">
+  <link rel="stylesheet" href="market.css?v=13">
   <script src="market.js?v=10" defer></script>
-  <link rel="stylesheet" href="daily.css?v=12">
-  <script src="daily.js?v=12" defer></script>
   <link rel="stylesheet" href="sizing.css?v=11">
-  <script src="app.js?v=11" defer></script>
+  <script src="app.js?v=13" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -107,58 +105,6 @@
       <div id="sizeOutput" aria-live="polite"><strong id="sizeResult"></strong><div id="calcDetails"></div></div>
       <small id="unitInfo"></small>
     </details>
-    <section id="daily" class="panel" aria-labelledby="dailyTitle">
-      <button id="dailyToggle" aria-expanded="false" aria-controls="dailyBody">
-        <span class="dial"><b id="dailyPercent">0%</b></span>
-        <span class="dailyHeading"><strong id="dailyTitle">แผนทองวันนี้ · MTRADERS</strong><span id="dailyBrief"></span></span>
-        <span id="dailyState" role="status"></span><span class="dailyArrow">⌄</span>
-      </button>
-      <div id="dailyBody" hidden>
-        <div class="dailyGrid">
-          <div>
-            <h3>01　คัดลอกตัวเลข 3 ช่อง <small>จาก MTRADERS → Intraday Vol</small></h3>
-            <form id="dailyForm">
-              <fieldset id="dailyInputs">
-                <div class="dailyPair"><label>ตลาด<select name="market"><option value="spot">Spot · XAUUSD</option><option value="futures">Gold Futures</option></select></label>
-                <label>เวลา SD (ไทย)<select name="slot"></select></label>
-                </div>
-                <p class="sourceTip" id="sourceTip"></p>
-                <div class="easyPrices"><label><span id="refName">① ราคาอ้างอิง (FIX)</span><small id="fixHelp"></small><input placeholder="เช่น 3604.6" name="fix" type="number" min="0.01" step="any" inputmode="decimal" required></label>
-                <label>② 1 SD Move<small>ใส่ตัวเลขหลัง ± ไม่ต้องใส่เครื่องหมาย</small><input placeholder="เช่น 38.3" name="sd" type="number" min="0.01" step="any" inputmode="decimal" required></label>
-                <label>③ ราคาทองล่าสุด<small id="priceHelp"></small><input placeholder="เช่น 3646.61" name="price" type="number" min="0.01" step="any" inputmode="decimal" required></label>
-                </div>
-                <details id="dailyExtra"><summary>ข้อมูลเสริม · GAX และแนวราคา (ข้ามได้)</summary><div class="dailyPair"><label>GAX Regime<select name="regime"><option value="">ยังไม่ระบุ</option><option value="positive">+ GAX</option><option value="negative">− GAX</option></select></label>
-                <label>GAX Flip<input name="flip" type="number" min="0.01" step="any" inputmode="decimal"></label>
-                <label>Max Pain<input name="pain" type="number" min="0.01" step="any" inputmode="decimal"></label>
-                <label>Call Wall<input name="call" type="number" min="0.01" step="any" inputmode="decimal"></label>
-                <label>Put Wall<input name="put" type="number" min="0.01" step="any" inputmode="decimal"></label>
-                </div></details>
-                <h3>02　เลือกอีก 2 ข้อ</h3>
-                <div class="dailyPair"><label>ข่าวแรงวันนี้<select name="news" required><option value="">ยังไม่ตรวจ</option><option value="none">ไม่มี</option><option value="risk">มี · ยังเสี่ยง</option><option value="clear">มี · พ้นช่วงแล้ว</option></select></label>
-                <label>กราฟ 4 ชั่วโมง (H4)<select name="bias" required><option value="">ยังไม่ตรวจ</option><option value="Buy">ขึ้น · Buy</option><option value="Sell">ลง · Sell</option><option value="Neutral">ไม่ชัด · Neutral</option></select></label>
-              </div>
-                <small>เช็กข่าวจากปฏิทินเศรษฐกิจ แล้วดูทิศทางกราฟ H4 ถ้าดูแล้วไม่มีแนวโน้มชัด ให้เลือก “ไม่ชัด”</small>
-              </fieldset>
-              <div id="sdPreview" aria-live="polite"></div>
-              <p id="dailyHint"></p>
-              <button class="action primary" id="dailySave">ยืนยันราคาล่าสุดและบันทึก</button>
-            </form>
-          </div>
-          <div>
-            <h3 id="setupHeading" tabindex="-1">03　เลือกท่าแล้วเช็กกราฟ <small id="dailyCount"></small></h3>
-            <p id="pickHelp" class="sourceTip">มองหาจุดกลับขึ้นเลือก A · กลับลงเลือก B · ตามแนวโน้มเลือก C ติ๊กเฉพาะข้อที่เห็นจริง</p>
-            <div id="dailyPicks" role="group" aria-label="เลือกชุดเงื่อนไข">
-              <button value="A">A · W2 Buy</button><button value="B">B · M2 Sell</button><button value="C">C · ตามเทรนด์</button>
-            </div>
-            <div id="dailyChecks"></div>
-            <div id="dailyReason"></div>
-            <p class="dailyFine">เปอร์เซ็นต์คือจำนวนข้อที่ยืนยันจาก 6 ข้อ ไม่ใช่โอกาสชนะหรือขนาดเงินที่ควรเสี่ยง ระบบไม่ได้อ่านแท่งเทียนจาก TradingView</p>
-            <details id="pastStats"><summary>ดูสถิติย้อนหลัง · ไม้ที่เช็กอย่างน้อย 1 ข้อ</summary>
-            <div id="dailyStats"></div></details>
-          </div>
-        </div>
-      </div>
-    </section>
     <section id="market" class="panel" aria-label="กราฟทองและเงิน TradingView">
       <div class="marketHead">
         <div><h2><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M3 3v18h18M6 14l4-5 4 3 7-8M16 4h5v5"/></svg>ทอง / เงิน · CFD</h2>
