@@ -135,7 +135,9 @@ function startCloud(localKey, apply) {
     const buttons=[...form.querySelectorAll("button")];
     buttons.forEach(b=>b.disabled=true);
     try {
-      const {data,error}=signup ? await db.auth.signUp(credentials) : await db.auth.signInWithPassword(credentials);
+      const {data,error}=signup ? await db.auth.signUp({
+        ...credentials, options:{emailRedirectTo:"https://voradon113.github.io/tradeguard/index.html"}
+      }) : await db.auth.signInWithPassword(credentials);
       if (error) {
         message.textContent = error.status===429 ? "ขอหลายครั้งเกินไป กรุณารอสักครู่" :
           error.code==="email_not_confirmed" ? "กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ" :
@@ -146,6 +148,7 @@ function startCloud(localKey, apply) {
   };
   async function init() {
     apply(undefined,true);
+    const linkError = new URLSearchParams(location.hash.slice(1)).get("error_code");
     db=window.supabase.createClient(url,key);
     const {data,error}=await db.auth.getSession();
     if(error) throw error;
@@ -162,6 +165,11 @@ function startCloud(localKey, apply) {
       apply(null,false);
       status("เก็บในเครื่องนี้เท่านั้น");
       $("accountBtn").textContent="เข้าสู่ระบบเพื่อซิงก์";
+      if (linkError) {
+        message.textContent=linkError==="otp_expired" ? "ลิงก์หมดอายุหรือถูกใช้แล้ว หากยืนยันอีเมลแล้ว ให้เข้าสู่ระบบด้วยรหัสเดิม" : "ยืนยันอีเมลไม่ได้ กรุณาตรวจลิงก์ล่าสุดในอีเมล";
+        history.replaceState(null,"",location.pathname);
+        dialog.showModal();
+      }
       return;
     }
     backupKey="tradeguard:backup:"+user.id;
@@ -179,3 +187,4 @@ function startCloud(localKey, apply) {
   init().catch(()=>status("เปิดระบบซิงก์ไม่ได้ • กรุณาโหลดหน้าใหม่","warn"));
   return {write};
 }
+
