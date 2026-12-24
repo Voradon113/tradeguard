@@ -18,7 +18,8 @@
   <script src="market.js?v=10" defer></script>
   <link rel="stylesheet" href="daily.css?v=10">
   <script src="daily.js?v=10" defer></script>
-  <script src="app.js?v=10" defer></script>
+  <link rel="stylesheet" href="sizing.css?v=11">
+  <script src="app.js?v=11" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -93,6 +94,19 @@
         <div><b id="rrValue"></b><span>ขึ้นไป</span></div>
       </article>
     </section>
+    <details id="sizing" class="panel">
+      <summary>คำนวณขนาดไม้ <span id="sizeCap"></span></summary>
+      <div class="sizeGrid">
+        <label>ฝั่ง<select id="sideCalc"><option>Buy</option><option>Sell</option></select></label>
+        <label>ราคาเข้า<input id="entryCalc" type="number" min="0" inputmode="decimal" placeholder="Entry"></label>
+        <label>วิธีระบุ SL<select id="unitCalc"><option value="price">ราคา SL</option><option value="1">จุด × 0.01 USD</option><option value="10">Tick × 0.10 USD</option><option value="100">ระยะ USD</option></select></label>
+        <label><span id="slLabel">ราคา SL</span><input id="slCalc" type="number" min="0" inputmode="decimal" placeholder="Stop Loss"></label>
+        <label>งบเสี่ยงต่อไม้ ($)<input id="budgetCalc" type="number" min="0.01" step="0.01" inputmode="decimal"></label>
+        <label>กันค่าธรรมเนียมและสลิป ($)<input id="costCalc" type="number" min="0" step="0.01" value="0" inputmode="decimal"></label>
+      </div>
+      <div id="sizeOutput" aria-live="polite"><strong id="sizeResult"></strong><div id="calcDetails"></div></div>
+      <small id="unitInfo"></small>
+    </details>
     <section id="daily" class="panel" aria-labelledby="dailyTitle">
       <button id="dailyToggle" aria-expanded="false" aria-controls="dailyBody">
         <span class="dial"><b id="dailyPercent">0%</b></span>
@@ -246,6 +260,7 @@
             <button class="action win" id="winButton" aria-haspopup="dialog" disabled><svg class="icon"><use href="#up"/></svg>ชนะ</button>
             <button class="action even" id="flatButton" aria-haspopup="dialog" disabled><svg class="icon"><use href="#minus"/></svg>เท่าทุน</button>
           </div>
+          <button class="action" id="timeButton" aria-haspopup="dialog">ปิดก่อนเวลา · Time Exit</button>
           <button class="action danger" id="lossButton" aria-haspopup="dialog"><svg class="icon"><use href="#lock"/></svg>แพ้แล้ว หยุดเทรด</button>
           <p id="actionHint" class="action-hint"></p>
         </div>
@@ -353,7 +368,12 @@
       <div class="dialog-title"><h2 id="tradeTitle"></h2><button type="button" class="close" aria-label="ปิด"><svg class="icon"><use href="#close"/></svg></button></div>
       <p id="setupTrade" class="setupTag"></p>
       <p id="tradeHelp" class="help"></p>
+      <label id="exitChoice" hidden>ผลสุทธิ<select id="exitSign"><option value="1">กำไร</option><option value="-1">ขาดทุน</option><option value="0">เท่าทุน</option></select></label>
       <label id="amountLabel"><span id="inputTitle"></span><input type="number" name="amount" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00"></label>
+      <div id="timeFields" hidden>
+        <label>ความเสี่ยงเริ่มต้นของไม้จริง ($) ก่อนค่าใช้จ่าย<input id="initialRisk" type="number" min="0.01" step="0.01" max="99999999" inputmode="decimal"></label>
+        <p id="exitR" aria-live="polite"></p>
+      </div>
       <label id="noteLabel">บันทึกสั้น ๆ (ถ้ามี)<input type="text" name="note" placeholder="จุดเข้า เหตุผล หรือสิ่งที่เรียนรู้" maxlength="180"></label>
       <p id="tradeError" class="error" role="alert" hidden></p>
       <button type="submit" class="action" id="saveTrade"></button>

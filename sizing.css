@@ -1,0 +1,8 @@
+#sizing{margin:16px 0;padding:16px 20px}#sizing summary{cursor:pointer;font-weight:650;font-size:17px}#sizeCap{display:inline-block;font-size:14px;color:var(--purple);margin-left:8px}
+.sizeGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.sizeGrid label,#sizing small{font-size:14px;color:var(--muted);display:block}
+.sizeGrid :is(input,select),#exitSign{display:block;box-sizing:border-box;min-width:0;width:100%;font:inherit;font-size:16px;background:#0c0d14;color:#fff;border:1px solid #3d4052;border-radius:9px;padding:10px;margin-top:5px}
+#sizeOutput{padding:14px;background:#10111a;border-radius:12px;margin-bottom:10px;line-height:1.7}#sizeResult{font-size:19px;color:#58e6c3}#sizeResult.warn,#exitR{color:#ffcd79}#calcDetails{font-size:15px}
+#timeButton{background:#30251d;border-color:#664a2c;color:#ffcd79;margin-bottom:12px}#exitR{margin:10px 0}#timeFields[hidden],#exitChoice[hidden]{display:none!important}
+@media(max-width:760px){.sizeGrid{grid-template-columns:repeat(2,minmax(0,1fr))}#sizing{padding:14px}#sizeCap{display:block;margin:4px 0 0}}
+@media(max-width:370px){.sizeGrid{grid-template-columns:1fr}}
