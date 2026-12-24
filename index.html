@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c0d12">
+  <meta name="robots" content="noindex,nofollow">
+  <title>TradeGuard • เช็กลิสต์ก่อนเทรด</title>
+  <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script src="plan.js" defer></script>
+  <script src="supabase.js" defer></script>
+  <script src="cloud.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7.5 3v4m9-4v4M3 10.3h18M8 14.5h.1m3.9 0h.1m3.9 0h.1M8 18h.1m3.9 0h.1"/></symbol>
+      <symbol id="settings" viewBox="0 0 24 24"><path d="M3 7h4m6 0h8M3 17h9m6 0h3"/><circle cx="10" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></symbol>
+      <symbol id="history" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4.5V10h5.5"/><path d="M12 7.5V12l3.5 2"/></symbol>
+      <symbol id="shield" viewBox="0 0 24 24"><path d="m12 2 8 3v6.3c0 4.8-3.3 8.3-8 10.7-4.7-2.4-8-5.9-8-10.7V5zM9 11.5h6"/></symbol>
+      <symbol id="down" viewBox="0 0 24 24"><path d="m2 6 7.5 7.5L14 9l8 8m0-7v7h-7"/></symbol>
+      <symbol id="up" viewBox="0 0 24 24"><path d="m2 18 7.5-7.5L14 15l8-8m-7 0h7v7"/></symbol>
+      <symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><circle cx="12" cy="12" r="5.4"/><circle cx="12" cy="12" r="1.4"/></symbol>
+      <symbol id="ratio" viewBox="0 0 24 24"><path d="M12 3v17M7 21h10M3 7l9-3 9 3m-16 0-3 8h6L5 7Zm14 0-3 8h6l-3-8ZM2 15q3 4 6 0m8 0q3 4 6 0"/></symbol>
+      <symbol id="checklist" viewBox="0 0 24 24"><path d="M9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3"/><rect x="8" y="2" width="8" height="5" rx="2"/><path d="m8.5 14 2.5 2.5 5-5"/></symbol>
+      <symbol id="check" viewBox="0 0 24 24"><path d="m4.5 12 5 5 10-10"/></symbol>
+      <symbol id="journal" viewBox="0 0 24 24"><path d="M3 3.5V19a2 2 0 0 0 2 2h16M8 16v-5m5 5V5m5 11V8"/></symbol>
+      <symbol id="lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="11" rx="2.7"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 14.5v2.2"/></symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+      <symbol id="minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+      <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.8v.1"/></symbol>
+      <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6.7V12l3.5 2.2"/></symbol>
+      <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 16v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/></symbol>
+    </defs>
+  </svg>
+  <header class="topbar">
+    <div class="wrap nav">
+      <div class="identity">
+        <div class="brand"><img src="assets/mark.svg" width="35" height="39" alt="">TradeGuard</div>
+        <span class="account">Topstep 100K Static</span>
+      </div>
+      <div class="nav-tools">
+        <div class="date"><svg class="icon"><use href="#calendar"/></svg><time id="date"></time></div>
+        <button class="tool" id="editPlan" aria-label="ตั้งค่าแผน" aria-haspopup="dialog"><svg class="icon"><use href="#settings"/></svg><span>ตั้งค่าแผน</span></button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="syncbar">
+      <span role="status" id="syncStatus">กำลังตรวจบัญชี…</span>
+      <button id="accountBtn" class="tool" disabled>บัญชี</button>
+    </div>
+    <noscript>เปิด JavaScript เพื่อใช้เช็กลิสต์และบันทึกผลเทรด</noscript>
+    <p id="storageWarning" class="warning" role="alert" hidden></p>
+    <section class="hero" aria-labelledby="rule">
+      <img class="art" src="assets/shield.png" fetchpriority="high" alt="">
+      <div class="hero-copy">
+        <div class="status" role="status"><span class="dot"></span><span id="status">รอเช็กก่อนเทรด</span></div>
+        <h1 id="rule" aria-live="polite" aria-atomic="true"><span id="ruleLead">รอให้เป็น</span> <strong id="ruleEnd">เทรดตามแผน</strong></h1>
+        <button type="button" id="nextQuote" aria-label="ดูคำคมถัดไป" title="ดูคำคมถัดไป" aria-controls="rule"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg></button>
+        <p id="reminder">ตั้งค่าความเสี่ยงก่อนเปิดกราฟทุกวัน ห้ามขยาย SL ห้ามเทรดแก้มือ</p>
+      </div>
+    </section>
+    <section class="metrics" aria-label="แผนความเสี่ยงวันนี้ ค่าต่อพอร์ต">
+      <article class="metric daily">
+        <h2><svg class="icon"><use href="#shield"/></svg>ขาดทุนสูงสุดต่อวัน</h2>
+        <div><b id="limitValue"></b><span id="ddValue"></span></div>
+      </article>
+      <article class="metric risk">
+        <h2><svg class="icon"><use href="#down"/></svg>Stop Loss</h2>
+        <div><b id="slValue"></b><span>ต่อไม้</span></div>
+      </article>
+      <article class="metric profit">
+        <h2><svg class="icon"><use href="#target"/></svg>Take Profit</h2>
+        <div><b id="tpValue"></b><span>ต่อไม้</span></div>
+      </article>
+      <article class="metric reward">
+        <h2><svg class="icon"><use href="#ratio"/></svg>Risk : Reward</h2>
+        <div><b id="rrValue"></b><span>ขึ้นไป</span></div>
+      </article>
+    </section>
+    <div class="dashboard">
+      <section class="panel checklist" aria-labelledby="preTitle">
+        <div class="panel-title">
+          <h2 id="preTitle"><svg class="icon"><use href="#checklist"/></svg>เช็กลิสต์ก่อนเทรด</h2>
+          <div class="progress"><div class="track"><span id="progressBar"></span></div><span id="checkedCount" aria-live="polite"></span></div>
+        </div>
+        <div class="path">TopstepX <svg class="icon"><use href="#arrow"/></svg> Settings <svg class="icon"><use href="#arrow"/></svg> Risk Settings</div>
+        <div class="rows" id="checks">
+          <label class="row">
+            <input type="checkbox" name="lossLimit"><span class="box"><svg class="icon"><use href="#check"/></svg></span>
+            <span class="item"><b>Personal Daily Loss Limit</b><small>เลือก Liquidate &amp; Block แล้วปิด Trailing</small></span>
+            <span class="amount red" id="pdll"></span>
+          </label>
+          <label class="row">
+            <input type="checkbox" name="profitTarget"><span class="box"><svg class="icon"><use href="#check"/></svg></span>
+            <span class="item"><b>Personal Daily Profit Target</b><small>เลือก Liquidate &amp; Block เมื่อถึงเป้า</small></span>
+            <span class="amount green" id="pdpt"></span>
+          </label>
+          <label class="row">
+            <input type="checkbox" name="orderLimits"><span class="box"><svg class="icon"><use href="#check"/></svg></span>
+            <span class="item"><b>Max Trades / Max Contracts</b><small>จำกัดจำนวนครั้งต่อวันและสัญญา /MGC</small></span>
+            <span class="amount"><span id="maxTrades"></span><i>·</i><span id="maxContracts"></span></span>
+          </label>
+          <label class="row">
+            <input type="checkbox" name="brackets"><span class="box"><svg class="icon"><use href="#check"/></svg></span>
+            <span class="item"><b>Position Brackets</b><small>เปิด Risk / Profit ให้มี SL และ TP ทุกไม้</small></span>
+            <span class="amount bracket"><span class="red" id="brRisk"></span><i>/</i><span class="green" id="brProfit"></span></span>
+          </label>
+          <label class="row">
+            <input type="checkbox" name="riskLock"><span class="box"><svg class="icon"><use href="#check"/></svg></span>
+            <span class="item"><b>Lock Risk Limits</b><small>กด Save แล้วล็อกค่าความเสี่ยงทุกพอร์ต</small></span>
+            <span class="amount violet"><svg class="icon"><use href="#lock"/></svg><span id="copies"></span></span>
+          </label>
+        </div>
+      </section>
+      <section class="panel log" aria-labelledby="logTitle">
+        <div class="panel-title">
+          <h2 id="logTitle"><svg class="icon"><use href="#journal"/></svg>ผลเทรดวันนี้</h2>
+          <button id="historyButton" class="link" aria-haspopup="dialog"><svg class="icon"><use href="#history"/></svg>ประวัติ</button>
+        </div>
+        <div class="summary">
+          <div class="summary-label">กำไร / ขาดทุนสุทธิต่อพอร์ต</div>
+          <strong id="pnl">$0.00</strong>
+          <div class="results">
+            <span>ชนะ <b id="wins" class="green">0</b></span>
+            <span>เท่าทุน <b id="flat">0</b></span>
+            <span>แพ้ <b id="losses" class="red">0</b></span>
+          </div>
+        </div>
+        <div id="recordButtons">
+          <div class="pair">
+            <button class="action win" id="winButton" aria-haspopup="dialog" disabled><svg class="icon"><use href="#up"/></svg>ชนะ</button>
+            <button class="action even" id="flatButton" aria-haspopup="dialog" disabled><svg class="icon"><use href="#minus"/></svg>เท่าทุน</button>
+          </div>
+          <button class="action danger" id="lossButton" aria-haspopup="dialog"><svg class="icon"><use href="#lock"/></svg>แพ้แล้ว หยุดเทรด</button>
+          <p id="actionHint" class="action-hint"></p>
+        </div>
+        <div id="stopped" hidden>
+          <h3><svg class="icon"><use href="#lock"/></svg><span id="stopTitle"></span></h3>
+          <p>ไปที่ <b>Quick Actions → Lock Trading</b> ใน TopstepX แล้วตรวจว่าล็อกครบทุกพอร์ตจนจบวัน</p>
+          <label class="confirm-lock"><input type="checkbox" id="platformLock"><span class="box"><svg class="icon"><use href="#check"/></svg></span>ล็อกใน TopstepX แล้ว</label>
+          <button class="link" id="addLoss" hidden>ระบุยอดขาดทุนจริง</button>
+        </div>
+      </section>
+    </div>
+    <footer>
+      <span><svg class="icon"><use href="#info"/></svg>บันทึกในเบราว์เซอร์นี้เท่านั้น ต้องตั้งค่าและล็อกใน TopstepX เอง</span>
+      <span><svg class="icon"><use href="#clock"/></svg><span id="nextSession"></span></span>
+    </footer>
+  </main>
+
+  <dialog id="accountDialog" aria-labelledby="accountTitle">
+    <div class="dialog-title"><h2 id="accountTitle">ซิงก์ข้ามอุปกรณ์</h2><button class="close" aria-label="ปิด"><svg class="icon"><use href="#close"/></svg></button></div>
+    <p id="accountHelp" class="help">ใช้บัญชี TradeGuard เดียวกันบนมือถือและคอม ข้อมูลเดิมในเครื่องจะแยกไว้จนกว่าคุณจะเลือกนำเข้า</p>
+    <form id="loginForm">
+      <label>อีเมล<input type="email" name="email" required autocomplete="email"></label>
+      <label>รหัสผ่าน TradeGuard<input type="password" name="password" minlength="8" required autocomplete="current-password" placeholder="อย่างน้อย 8 ตัวอักษร"></label>
+      <button class="action primary" type="submit">เข้าสู่ระบบ</button>
+      <button class="action" type="submit" value="signup">สมัครบัญชีใหม่</button>
+    </form>
+    <div id="member" hidden>
+      <button id="refreshCloud" class="action primary">ซิงก์ตอนนี้</button>
+      <button id="importLocal" class="action" hidden>นำข้อมูลในเครื่องเข้าบัญชีว่าง</button>
+      <button id="backupCloud" class="action" hidden>ดาวน์โหลดสำเนาที่ซิงก์ไม่สำเร็จ</button>
+      <button id="logoutCloud" class="action">ออกจากระบบบนเครื่องนี้</button>
+    </div>
+    <p id="accountMsg" class="fine" role="status"></p>
+  </dialog>
+
+  <dialog id="settingsDialog" aria-labelledby="settingsTitle">
+    <form id="planForm" novalidate>
+      <div class="dialog-title"><h2 id="settingsTitle">ตั้งค่าแผน</h2><button type="button" class="close" aria-label="ปิด"><svg class="icon"><use href="#close"/></svg></button></div>
+      <p class="help" id="settingsHelp"></p>
+      <fieldset id="fields" class="fields">
+        <label>เพดาน DD ของพอร์ต ($)<input name="dd" type="number" inputmode="decimal" step="0.01" min="0.01" required></label>
+        <label>ขาดทุนสูงสุดต่อวัน ($)<input name="limit" type="number" inputmode="decimal" step="0.01" min="0.01" required></label>
+        <label>Stop Loss ต่อไม้ ($)<input name="risk" type="number" inputmode="decimal" min="0.01" step="0.01" required></label>
+        <label>Risk : Reward ขั้นต่ำ<input name="rr" type="number" inputmode="decimal" step="0.01" min="2" required></label>
+        <div class="calculation"><span>Take Profit ต่อไม้</span><output id="tpPreview"></output></div>
+        <label>เป้ากำไรต่อวัน ($)<input name="goal" type="number" inputmode="decimal" step="0.01" min="0.01" required></label>
+        <label>Max Trades ต่อวัน<input name="trades" type="number" inputmode="numeric" step="1" min="1" required></label>
+        <label>Max Contracts (/MGC)<input name="contracts" type="number" inputmode="numeric" step="1" min="1" required></label>
+        <label>จำนวนพอร์ตทั้งหมด<input name="accounts" type="number" inputmode="numeric" step="1" min="1" required></label>
+      </fieldset>
+      <p id="planError" class="error" role="alert" hidden></p>
+      <p class="help fine">ใช้ค่า DD ตามบัญชีจริง ตั้งเพดานรายวันให้ต่ำกว่า DD และตั้ง SL ไม่เกินเพดานรายวัน ค่าทั้งหมดเป็นแผนส่วนตัวต่อพอร์ต</p>
+      <button class="action primary" type="submit" id="savePlan">บันทึกแผน</button>
+    </form>
+  </dialog>
+  <dialog id="tradeDialog" aria-labelledby="tradeTitle">
+    <form id="tradeForm" novalidate>
+      <div class="dialog-title"><h2 id="tradeTitle"></h2><button type="button" class="close" aria-label="ปิด"><svg class="icon"><use href="#close"/></svg></button></div>
+      <p id="tradeHelp" class="help"></p>
+      <label id="amountLabel"><span id="inputTitle"></span><input type="number" name="amount" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00"></label>
+      <label id="noteLabel">บันทึกสั้น ๆ (ถ้ามี)<input type="text" name="note" placeholder="จุดเข้า เหตุผล หรือสิ่งที่เรียนรู้" maxlength="180"></label>
+      <p id="tradeError" class="error" role="alert" hidden></p>
+      <button type="submit" class="action" id="saveTrade"></button>
+    </form>
+  </dialog>
+  <dialog id="historyDialog" aria-labelledby="historyTitle">
+    <div class="dialog-title"><h2 id="historyTitle">ประวัติการเทรด</h2><button class="close" aria-label="ปิด"><svg class="icon"><use href="#close"/></svg></button></div>
+    <p class="help">แยกตามวันเทรด ยอดสุทธิต่อพอร์ตจากผลที่คุณบันทึก</p>
+    <div id="historySummary"></div>
+    <div id="historyList"></div>
+    <button class="action even" id="exportButton"><svg class="icon"><use href="#download"/></svg>ดาวน์โหลด CSV</button>
+  </dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>

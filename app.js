@@ -1,0 +1,337 @@
+"use strict";
+
+(() => {
+  const $ = id => document.getElementById(id);
+  const R = RiskPlan;
+  const checks = [...document.querySelectorAll("#checks input")];
+  const planForm = $("planForm"), tradeForm = $("tradeForm");
+  const fields = planForm.elements;
+  const amount = tradeForm.elements.amount;
+  const storageKey = "tradeguard:topstep:v1";
+  const money = (num, fixed=false) => "$" + num.toLocaleString("en-US", {minimumFractionDigits:fixed ? 2 : 0, maximumFractionDigits:2});
+  const signed = n => (n < 0 ? "−" : n > 0 ? "+" : "") + money(Math.abs(n) / 100, true);
+  const number = n => n.toLocaleString("en-US", {maximumFractionDigits:2});
+  const formatDay = key => new Date(key + "T12:00:00Z").toLocaleDateString("th-TH", {
+    timeZone:"UTC",weekday:"short",day:"numeric",month:"short",year:"numeric"
+  });
+  const set = (id,text) => { $(id).textContent = text; };
+  let store = {days:{}}, day, session, storageOK = true, previous = null, timer, kind;
+  function notify(text) {
+    clearTimeout(timer);
+    set("toast",text);
+    $("toast").hidden = false;
+    timer = setTimeout(() => $("toast").hidden = true, 3400);
+  }
+  function warnStorage() {
+    storageOK = false;
+    $("storageWarning").hidden = false;
+    set("storageWarning","เบราว์เซอร์บันทึกข้อมูลไม่ได้ สถานะอาจหายเมื่อปิดหรือรีเฟรชหน้า โปรดตรวจสถานะใน TopstepX ก่อนเทรด");
+  }
+  let online = false, blocked = true;
+  function load() {
+    if (online || blocked) return;
+    if (!storageOK) return;
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (raw === previous) return;
+      const data = JSON.parse(raw);
+      if (!data?.days || Object.values(data.days).some(d => R.validate(d.plan) || d.checks.length !== 5 || !Array.isArray(d.trades))) {
+        warnStorage();
+        return;
+      }
+      store = data;
+      previous = raw;
+    } catch { warnStorage(); }
+  }
+  function save() {
+    store.days[session.key] = day;
+    store.plan = day.plan;
+    if (online) {
+      cloud.write(structuredClone(store));
+    } else if (storageOK) {
+      try {
+        previous = JSON.stringify(store);
+        localStorage.setItem(storageKey,previous);
+      } catch { warnStorage(); }
+    }
+    render();
+  }
+  function sync() {
+    if (blocked) return false;
+    const current = R.session(), prior = previous;
+    load();
+    const change = session && session.key !== current.key;
+    if (!session || change || previous !== prior) {
+      session = current;
+      day = store.days[session.key] || R.newDay(store.plan);
+      document.querySelectorAll("dialog[open]").forEach(d => d.close());
+      render();
+      if (change) notify("เริ่มวันเทรดใหม่ เช็กค่าบน TopstepX อีกครั้ง");
+      else if (prior !== null) notify("อัปเดตข้อมูลจากอีกแท็บแล้ว");
+      return false;
+    }
+    return true;
+  }
+  const quotes = [
+    ["รอให้เป็น", "เทรดตามแผน"],
+    ["ไม่ครบเงื่อนไข", "ก็ไม่เข้า"],
+    ["พลาดจังหวะ", "ยังดีกว่าฝืน"],
+    ["วางจุดออก", "ก่อนกดเข้า"],
+    ["กราฟวิ่งได้", "เราไม่ต้องไล่"],
+    ["กำไรเมื่อกี้", "ไม่เปลี่ยนกฎ"],
+    ["ยอมตัดขาดทุน", "ไม่ขยับ SL"],
+    ["ไม่มีจังหวะ", "ก็พักได้"],
+    ["ใจอยากเอาคืน", "ให้ลุกจากจอ"],
+    ["ครบตามแผน", "ก็ปิดกราฟ"],
+    ["วัดวินัย", "ที่การทำตามแผน"]
+  ];
+  let quoteDay, quoteIndex;
+  $("nextQuote").onclick = () => {
+    quoteIndex = (quoteIndex + 1) % quotes.length;
+    render();
+  };
+
+  function render() {
+    const p = day.plan, s = R.summarize(day), phase = R.phase(day);
+    const stopped = phase === "lost" || phase === "done";
+    const ready = phase === "ready", lost = phase === "lost";
+    const profit = money(R.takeProfit(p));
+    const count = day.checks.filter(Boolean).length;
+    document.body.dataset.state = phase;
+    $("date").dateTime = session.key;
+    set("date",formatDay(session.key));
+    $("date").title = "วันเทรดตามรอบ 17:00 น. ชิคาโก";
+    set("nextSession","เช็กใหม่ " + session.next.toLocaleString("th-TH", {
+      timeZone:"Asia/Bangkok",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"
+    }) + " น. เวลาไทย");
+    set("status",lost ? "หยุดเทรดแล้ว" : stopped ? "จบวันแล้ว" : ready ? "เช็กครบแล้ว" : "รอเช็กก่อนเทรด");
+    if (quoteDay !== session.key) {
+      quoteDay = session.key;
+      quoteIndex = (Date.parse(quoteDay) / 86400000) % quotes.length;
+    }
+    const [lead, end] = lost ? ["ยอมรับผล", "ไม่แก้มือ"] :
+      stopped ? ["ครบตามแผน", "พอวันนี้"] : quotes[quoteIndex];
+    set("ruleLead",lead);
+    set("ruleEnd",end);
+    $("nextQuote").hidden = stopped;
+    set("reminder",stopped
+      ? day.platformLock ? "วันนี้พอแค่นี้ ปิดกราฟแล้วพัก เจอกันวันเทรดถัดไป" : "ไม่มีไม้ถัดไปวันนี้ กด Lock Trading ใน TopstepX ให้ครบทุกพอร์ต"
+      : ready ? "รอเฉพาะจังหวะตามแผน ห้ามขยาย SL ห้ามเทรดแก้มือ"
+      : "ตั้งค่าความเสี่ยงก่อนเปิดกราฟทุกวัน\nห้ามขยาย SL ห้ามเทรดแก้มือ");
+    for (const [id,value] of Object.entries({limitValue:money(p.limit), slValue:money(p.risk), tpValue:profit, rrValue:"1:" + number(p.rr)})) {
+      set(id,value);
+      $(id).classList.toggle("long",value.length>6);
+    }
+    set("ddValue","จาก DD " + money(p.dd));
+    set("pdll",money(p.limit));
+    set("pdpt",money(p.goal));
+    set("maxTrades",p.trades+" ครั้ง");
+    set("maxContracts",p.contracts+" MGC");
+    set("brRisk","SL " + money(p.risk));
+    set("brProfit","TP " + profit);
+    set("copies",p.accounts+" พอร์ต");
+    set("checkedCount",count + " / 5");
+    $("progressBar").style.width = count * 20 + "%";
+    checks.forEach((box,i) => {
+      box.checked = day.checks[i];
+      box.disabled = phase !== "waiting";
+    });
+    set("wins",s.win);
+    set("flat",s.flat);
+    set("losses",s.loss);
+    set("pnl",s.missing ? "ยังไม่ระบุยอด" : signed(s.net));
+    $("pnl").className = s.missing ? "pending" : s.net < 0 ? "red" : s.net > 0 ? "green" : "";
+    $("recordButtons").hidden = stopped;
+    $("stopped").hidden = !stopped;
+    $("winButton").disabled = $("flatButton").disabled = !ready;
+    $("lossButton").disabled = stopped;
+    $("platformLock").checked = day.platformLock;
+    $("addLoss").hidden = !s.missing;
+    set("stopTitle",lost ? "บันทึกผลขาดทุนแล้ว • จบการเทรดวันนี้" : s.net >= R.cents(p.goal) ? "ถึงเป้ากำไรวันนี้แล้ว" : "ครบจำนวนไม้ตามแผนแล้ว");
+    set("actionHint",ready ? "แพ้ครั้งแรกให้หยุดทันที แม้ยังขาดทุนไม่ถึง " + money(p.limit) : "เช็กให้ครบ 5 ข้อก่อนเทรด • แพ้แล้วกดหยุดได้ทันที");
+  }
+
+  checks.forEach((box,i) => box.addEventListener("change",() => {
+    if (!sync() || R.phase(day) !== "waiting") return render();
+    if (i === 4 && !day.checks.slice(0,4).every(Boolean)) {
+      box.checked = false;
+      notify("เช็ก 4 ข้อแรกให้ครบก่อนกด Lock Risk Limits");
+      return;
+    }
+    day.checks[i] = box.checked;
+    save();
+    if (i === 4) notify("เช็กครบแล้ว ล็อกแผนวันนี้จนถึงวันเทรดถัดไป");
+  }));
+
+  $("editPlan").onclick = () => {
+    sync();
+    const locked = R.phase(day) !== "waiting";
+    R.keys.forEach(k => { fields[k].value = day.plan[k]; });
+    $("fields").disabled = locked;
+    $("savePlan").hidden = locked;
+    set("settingsTitle",locked ? "แผนวันนี้" : "ตั้งค่าแผน");
+    set("settingsHelp",locked ? "แผนวันนี้ล็อกแล้ว แก้ไขได้เมื่อเริ่มวันเทรดถัดไป" :
+      "กำหนดค่าเตือนต่อพอร์ต แล้วตั้งค่าจริงใน TopstepX หากปรับแผนต้องเช็กใหม่ทั้ง 5 ข้อ");
+    refreshPlan();
+    $("settingsDialog").showModal();
+  };
+  function readPlan() {
+    return Object.fromEntries(R.keys.map(k => [k,fields[k].valueAsNumber]));
+  }
+  function refreshPlan() {
+    const p = readPlan();
+    $("planError").hidden = true;
+    R.keys.forEach(k => fields[k].removeAttribute("aria-invalid"));
+    set("tpPreview",p.risk>0 && p.rr>=2 ? money(R.takeProfit(p))+" (1:"+ number(p.rr)+")" : "ขั้นต่ำ 1:2");
+  }
+  planForm.oninput = refreshPlan;
+  planForm.onsubmit = e => {
+    e.preventDefault();
+    if (!sync() || R.phase(day) !== "waiting") return;
+    const p = readPlan(), error = R.validate(p);
+    if (error) {
+      const [k,message] = error;
+      set("planError",message);
+      $("planError").hidden = false;
+      fields[k].setAttribute("aria-invalid","true");
+      fields[k].focus();
+      return;
+    }
+    if (R.keys.some(k => p[k] !== day.plan[k])) {
+      day = R.newDay(p);
+      save();
+      notify("บันทึกแผนแล้ว ตั้งค่าตามนี้ใน TopstepX ก่อนเทรด");
+    }
+    $("settingsDialog").close();
+  };
+
+  const trades = {
+    win:["บันทึกไม้ชนะ","ใส่กำไรสุทธิต่อพอร์ตหลังหักค่าธรรมเนียม","กำไรสุทธิ ($)","บันทึกกำไร"],
+    flat:["บันทึกไม้เท่าทุน","ยืนยันผลสุทธิ $0.00 หลังหักค่าธรรมเนียม หากติดลบให้บันทึกว่าแพ้","","ยืนยันเท่าทุน"],
+    loss:["ยืนยันหยุดเทรดวันนี้","เมื่อยืนยันจะบันทึกไม้เพิ่มไม่ได้จนถึงวันเทรดถัดไป ต้องกด Lock Trading ใน TopstepX เองด้วย","ขาดทุนสุทธิต่อพอร์ต ($) ระบุภายหลังได้","ยืนยันว่าแพ้และหยุดวันนี้"],
+    fill:["ระบุยอดขาดทุนจริง","บันทึกยอดสุทธิหลังหักค่าธรรมเนียม สถานะหยุดเทรดจะคงเดิม","ยอดขาดทุน ($)","บันทึกยอดขาดทุน"]
+  };
+  function openTrade(type) {
+    if (!sync()) return;
+    kind = type;
+    tradeForm.reset();
+    $("tradeError").hidden = true;
+    ["tradeTitle","tradeHelp","inputTitle","saveTrade"].forEach((id,i) => set(id,trades[kind][i]));
+    $("amountLabel").hidden = kind === "flat";
+    $("noteLabel").hidden = kind === "fill";
+    $("saveTrade").className = "action " + (kind === "loss" ? "danger" : "primary");
+    amount.min = kind === "win" ? "0.01" : "-99999999";
+    $("tradeDialog").showModal();
+    if (kind === "win" || kind === "fill") amount.focus();
+  }
+  $("lossButton").onclick = () => openTrade("loss");
+  $("winButton").onclick = () => openTrade("win");
+  $("flatButton").onclick = () => openTrade("flat");
+  $("addLoss").onclick = () => openTrade("fill");
+  $("platformLock").onchange = () => {
+    if (!sync()) return;
+    day.platformLock = $("platformLock").checked;
+    save();
+  };
+  tradeForm.onsubmit = e => {
+    e.preventDefault();
+    if (!sync() || !$("tradeDialog").open) return;
+    const phase = R.phase(day);
+    const fill = kind === "fill";
+    if (fill ? phase!=="lost" : phase!=="ready" && !(kind==="loss" && phase==="waiting")) return;
+    let value = 0;
+    if (kind !== "flat") {
+      if (kind === "loss" && !amount.value && !amount.validity.badInput) value = null;
+      else {
+        const raw = amount.valueAsNumber;
+        if (!Number.isFinite(raw) || !raw || !amount.validity.valid || Math.abs(raw)>99999999) {
+          $("tradeError").hidden = false;
+          set("tradeError",kind==="win" ? "กรอกกำไรมากกว่า 0 ทศนิยมไม่เกิน 2 ตำแหน่ง" : "ระบุยอดขาดทุนที่ไม่ใช่ 0 ทศนิยมไม่เกิน 2 ตำแหน่ง");
+          amount.focus();
+          return;
+        }
+        value = R.cents(kind==="win" ? raw : -Math.abs(raw));
+      }
+    }
+    if (fill) {
+      const loss = day.trades.find(t => t.kind==="loss" && t.value===null);
+      if (!loss) return;
+      loss.value = value;
+    } else {
+      day.trades.push({kind,value,note:tradeForm.elements.note.value.trim(),time:new Date().toISOString()});
+    }
+    $("tradeDialog").close();
+    save();
+    if (R.phase(day)==="lost" || R.phase(day)==="done") {
+      window.scrollTo({top:0,behavior:"instant"});
+    } else notify("บันทึกผลเทรดแล้ว");
+  };
+
+  const labels = {win:"ชนะ",flat:"เท่าทุน",loss:"แพ้"};
+  const sessions = () => Object.keys(store.days).sort().reverse().filter(k => store.days[k].trades.length);
+  function element(parent,tag,text,cls="") {
+    const n = document.createElement(tag);
+    n.textContent = text;
+    n.className = cls;
+    parent.append(n);
+    return n;
+  }
+  $("historyButton").onclick = () => {
+    sync();
+    const dates = sessions(), log = $("historyList");
+    log.replaceChildren();
+    const all = dates.flatMap(k=>store.days[k].trades);
+    const s = R.summarize({trades:all});
+    $("exportButton").hidden = !all.length;
+    set("historySummary",all.length ?
+      all.length + " ไม้  ·  ชนะ " + number(s.win/all.length*100) + "%  ·  " + (s.missing ? "ยังระบุยอดไม่ครบ" : "สุทธิ " + signed(s.net)) :
+      "ยังไม่มีผลเทรด เมื่อบันทึกไม้แรก ประวัติจะแสดงที่นี่");
+    for (const k of dates) {
+      const entry = store.days[k];
+      element(log,"h3",formatDay(k));
+      for (const t of [...entry.trades].reverse()) {
+        const item = element(log,"div","","history-item");
+        const detail = element(item,"div",labels[t.kind]);
+        element(detail,"span",new Date(t.time).toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Bangkok"})+" น. ไทย","history-time");
+        if (t.note) element(detail,"small",t.note);
+        element(item,"b",t.value===null ? "ไม่ระบุยอด" : signed(t.value),t.kind==="win" ? "green" : t.kind==="loss" ? "red" : "");
+      }
+    }
+    $("historyDialog").showModal();
+  };
+  $("exportButton").onclick = () => {
+    const rows = [["Trading day","Timestamp UTC","Result","Net USD","SL","TP","RR","PDLL","DD","Accounts","Note"]];
+    for (const k of sessions().reverse()) {
+      const {trades,plan:p} = store.days[k];
+      for (const t of trades) {
+        const note = /^[=+@\-\t\r]/.test(t.note) ? "'"+t.note : t.note;
+        rows.push([k,t.time,t.kind,t.value===null ? "" : t.value/100,p.risk,R.takeProfit(p),p.rr,p.limit,p.dd,p.accounts,note]);
+      }
+    }
+    const csv = rows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"}));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "TradeGuard-"+session.key+".csv";
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),2000);
+  };
+
+  document.querySelectorAll(".close").forEach(b => b.onclick = () => b.closest("dialog").close());
+  window.addEventListener("storage",sync);
+  window.addEventListener("pageshow",sync);
+  document.addEventListener("visibilitychange",sync);
+  setInterval(sync,15000);
+  const cloud = startCloud(storageKey, (data, locked) => {
+    blocked = locked;
+    for (const id of ["editPlan","checks","recordButtons","stopped","historyButton"]) $(id).inert = locked;
+    if (data !== undefined) {
+      online = data !== null;
+      store = data || {days:{}};
+      session = previous = null;
+      sync();
+    } else if (locked) {
+      document.querySelectorAll("dialog[open]:not(#accountDialog)").forEach(d=>d.close());
+    }
+  });
+})();
