@@ -171,6 +171,11 @@
     const count = day.checks.filter(Boolean).length;
     document.body.dataset.state = phase;
     marketPanel.update(ready,stopped,demo,session.key);
+    window.tradeTools?.update({
+      ...p, label: R.label(p), size: R.sizeOf(p)*1000, eod: R.firms[R.firmOf(p)].type==="EOD",
+      trades: day.guard ? 1 : p.trades, orders: day.trades.length, pnl: s.missing ? null : s.net/100,
+      ready, stopped, demo, blocked
+    });
     if (!demo) $("demoLink").href="?demo=1&firm="+R.firmOf(p)+"&size="+R.sizeOf(p);
     $("date").dateTime = session.key;
     set("date",formatDay(session.key));
@@ -572,6 +577,7 @@
   const cloud = startCloud(storageKey, (data, locked) => {
     blocked = locked;
     marketPanel.pause(locked);
+    window.tradeTools?.pause(locked);
     for (const id of ["editPlan","sizePicker","sizing","gold","checks","discipline","recordButtons","stopped","historyButton"]) $(id).inert = locked;
     if (data !== undefined) {
       sizingKey="";online = data !== null;
