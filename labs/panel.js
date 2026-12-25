@@ -217,6 +217,9 @@ window.tradeTools = (() => {
   }
 
   async function broker(p,alive){
+    body.innerHTML=notice("กำลังโหลด Broker SDK…","lab-empty");
+    const SDK=await import("./broker.js?v=1");
+    if(!alive())return;
     body.innerHTML=title("วิเคราะห์ประวัติพอร์ต","นำเข้าไฟล์รายการจับคู่คำสั่งซื้อขาย ประมวลผลในแท็บนี้ ไม่มีการอัปโหลดหรือบันทึกเข้าบัญชี","Broker SDK")+`
       <div class="lab-controls">
         <button class="lab-go" id="filePick">เลือก CSV / JSON</button><input type="file" id="labFile" accept=".csv,.json" hidden>
@@ -234,8 +237,6 @@ MGC,buy,2,3010,2026-01-12T14:30:00Z
 MGC,sell,2,3015,2026-01-12T15:00:00Z</pre>
         <p>ใช้ CSV แบบแยก Buy / Sell ตามตัวอย่าง หรือ JSON จาก Broker SDK ที่มี accounts[].trades · <a href="https://github.com/Voradon113/tradeguard/blob/main/tools-src/README.md" target="_blank" rel="noopener noreferrer">วิธีส่งออก TopstepX ในเครื่อง ↗</a></p>
       </details>`;
-    const SDK=await import("./broker.js?v=1");
-    if(!alive())return;
     const result=$("#statement"),mult=$('[name="multiplier"]'),choose=$("#accountIndex");
     let accounts=[],revision=0;
     function reset(){
@@ -286,6 +287,9 @@ MGC,sell,2,3015,2026-01-12T15:00:00Z</pre>
   }
 
   async function whale(p,alive){
+    body.innerHTML=notice("กำลังโหลด Whale Options…","lab-empty");
+    const {score}=await import("./whale.js?v=1");
+    if(!alive())return;
     body.innerHTML=title("วิเคราะห์ออปชัน","ประเมินความผิดปกติของรายการที่กรอกด้วยเกณฑ์ Whale Options · เริ่มด้วยข้อมูลตัวอย่าง","Whale Options")+`
       <div class="lab-columns"><form class="lab-inputs">
         ${select("kind","รูปแบบ",{sweep:"Sweep",block:"Block",split:"Split",print:"Print"},"sweep")}
@@ -305,8 +309,6 @@ MGC,sell,2,3015,2026-01-12T15:00:00Z</pre>
         <div class="lab-wide">${button("คำนวณคะแนน")}</div>
       </form><div class="lab-result" role="status"></div></div>
       <p class="lab-note">กรอก 0 ที่ค่าเฉลี่ยหรือ OI เมื่อไม่ทราบ · ข้อมูลพรีเมียมต้องมีอย่างน้อย 50 ตัวอย่าง ระบบปรับน้ำหนักเมื่อข้อมูลขาด คะแนนบอกความผิดปกติของรายการ ไม่ได้ทำนายทิศทางราคา</p>`;
-    const {score}=await import("./whale.js?v=1");
-    if(!alive())return;
     const form=$("form"),out=$(".lab-result");
     const names={volumeVsBaseline:"ปริมาณเทียบค่าเฉลี่ย",premiumVsBaseline:"ขนาดพรีเมียม",volOi:"Volume / OI",aggression:"ความรุนแรงในการซื้อขาย",urgency:"ความเร่งด่วน",repetition:"ความถี่ซ้ำ"};
     let demo=true;
@@ -391,6 +393,9 @@ MGC,sell,2,3015,2026-01-12T15:00:00Z</pre>
   }
 
   async function relay(p,alive){
+    body.innerHTML=notice("กำลังโหลด Trade Relay…","lab-empty");
+    const {checkSignal}=await import("./relay.js?v=1");
+    if(!alive())return;
     body.innerHTML=title("ตรวจสัญญาณก่อนส่ง","ลองวางข้อความแจ้งเตือนหรือ JSON ทดสอบกับข้อจำกัดในแผน ไม่มีการส่งคำสั่งหรือติดต่อโบรกเกอร์","Trade Relay · จำลอง")+`
       <div class="lab-columns"><form class="lab-inputs">
         <label class="lab-wide">ข้อความสัญญาณ<textarea name="raw" required maxlength="4000" rows="3" spellcheck="false">BUY 1 MGC</textarea></label>
@@ -403,8 +408,6 @@ MGC,sell,2,3015,2026-01-12T15:00:00Z</pre>
         <div class="lab-wide">${button("ทดสอบสัญญาณ")}</div>
       </form><div class="lab-result" role="status"></div></div>
       <p class="lab-note">จำกัดสถานะ ${number(p.contracts)} สัญญา · ไม่เกิน ${number(p.trades)} ไม้ · หยุดที่ −${money(p.limit)}/วัน · ทดสอบเฉพาะ BUY / SELL ระบุจำนวนเต็ม ไม่ตรวจระยะ SL ราคาเติมคำสั่ง หรือยอดค้างจากโบรกเกอร์</p>`;
-    const {checkSignal}=await import("./relay.js?v=1");
-    if(!alive())return;
     const form=$("form"), out=$(".lab-result");
     if(p.pnl===null)form.elements.pnl.value="";
     const ruleNames={killSwitch:"สถานะหยุดวันนี้",paused:"สถานะการทดสอบ",symbolAllowlist:"สัญลักษณ์ที่อนุญาต",tradingHours:"ช่วงเวลา",
