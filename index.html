@@ -12,8 +12,9 @@
   <script src="supabase.js" defer></script>
   <script src="cloud.js" defer></script>
   <script src="performance.js?v=5" defer></script>
-  <link rel="stylesheet" href="setups.css?v=15">
-  <script src="setups.js?v=15" defer></script>
+  <link rel="stylesheet" href="setups.css?v=16">
+  <script src="smc.js?v=1" defer></script>
+  <script src="setups.js?v=16" defer></script>
   <link rel="stylesheet" href="market.css?v=13">
   <script src="market.js?v=17" defer></script>
   <link rel="stylesheet" href="sizing.css?v=11">
@@ -128,11 +129,13 @@
         <div class="quickGold">
           <button id="quickBuy" class="buyGold">W2 · BUY</button>
           <button id="quickSell" class="sellGold">M2 · SELL</button>
+          <button id="quickSmc" aria-controls="goldBody" aria-label="เปิดท่า SMC">SMC</button>
           <button id="openGold" aria-expanded="false" aria-controls="goldBody">ดูทุกท่า ▾</button>
         </div>
       </div>
       <div id="goldBody" hidden>
         <div id="goldTypes" role="group" aria-label="ประเภทท่าเทรด"></div>
+        <div id="smcTypes" role="group" aria-label="ท่า SMC"></div>
         <div class="goldGrid">
           <div class="goldArt">
             <div class="goldControls"><div><button id="sideBuy" class="buyGold">BUY</button><button id="sideSell" class="sellGold">SELL</button></div>
@@ -144,11 +147,24 @@
             <div id="goldExample"></div>
             <p id="goldCaption"></p>
             <small>ภาพจำลองเพื่อเทียบรูปแบบ · ไม่มีข้อมูลราคาสด</small>
+            <div id="smcGuide" hidden>
+              <div class="smcFrames" aria-label="ตัวอย่างการไล่กรอบเวลา">
+                <span><b>H4</b>ดูทิศหลัก</span><span><b>M15</b>ตีโซน</span><span><b>M5</b>หาโซนย่อย</span><span><b>M1</b>ดูแท่งยืนยัน</span>
+              </div>
+              <details id="smcHelp">
+                <summary>วิธีอ่านภาพและศัพท์ที่ใช้</summary>
+                <p id="smcNote"></p>
+                <p>Demand คือบริเวณที่เคยมีแรงซื้อ ส่วน Supply คือบริเวณที่เคยมีแรงขาย ให้เทียบภาพกับกราฟจริงตามเลข 1–3</p>
+                <p>ด้านบนเป็นตัวอย่างการไล่กรอบเวลา เลือกกรอบที่ใช้ยืนยันจริงในช่องข้าง BUY / SELL</p>
+              </details>
+              <small id="smcCredit"></small>
+            </div>
           </div>
           <div class="goldList">
             <div class="goldTitle"><h3 id="setupName"></h3><span id="goldCount"></span></div>
             <p id="goldStats"></p>
             <div id="goldSteps"></div>
+            <label id="smcSweepRow" hidden><input type="checkbox" id="smcSweep"><span><b>มี Sweep ใกล้โซน</b> · บันทึกเพิ่มได้ <small id="smcSweepText"></small></span></label>
             <p id="goldInvalid"></p>
             <button id="useSetup" class="action primary" disabled>ยืนยันสำหรับไม้นี้</button>
             <button id="clearSetup" hidden>ยกเลิกท่าที่เลือก</button>

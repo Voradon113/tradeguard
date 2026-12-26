@@ -53,3 +53,39 @@
 #goldSteps label:nth-child(6) .ruleNo{background:#ffa2ae;font-size:12px}
 #goldExample .rulePin.seen circle{fill:#61efbf;stroke:white;stroke-width:2}
 #goldCount{white-space:nowrap}
+
+#gold #quickSmc{color:#d8caff;background:#2e2546;border-color:#58447f}
+#gold #quickSmc[aria-pressed=true]{background:#c3afff;color:#201834}
+#smcTypes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 17px;scroll-margin:12px}
+#gold #smcTypes button{gap:10px;flex-wrap:wrap;line-height:1.45;background:#211e30;border-color:#403a58;color:#cbb9fe}
+#gold #smcTypes button[aria-pressed=true]{border-color:#ae94ed;background:#392f53;color:white;box-shadow:inset 0 -2px #ae94ed}
+#gold #smcTypes small{font-weight:500;color:#cdc6e4}
+#smcGuide{margin-top:14px}
+.smcFrames{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#1b1c29;padding:10px 0;border-radius:10px;margin-bottom:10px}
+.smcFrames span{font-size:13px;color:#c8c6d9;text-align:center;line-height:1.7}
+.smcFrames span+span{border-left:1px solid #383846}
+.smcFrames b{display:block;color:#f5ce90;font-size:15px}
+#smcHelp{font-size:14px;color:#d2d1e0;margin-bottom:6px}
+#smcHelp summary{cursor:pointer;color:#c7b7ff;font-weight:600;padding-block:3px}
+#smcHelp p{margin:7px 0}
+#gold #smcCredit{display:block;font-size:12px;color:#aba7bf}
+#smcSweepRow{display:flex;gap:11px;align-items:flex-start;background:#232334;padding:10px 12px;border-radius:9px;font-size:14px;color:#d7cbfa;cursor:pointer;margin:3px 0 9px}
+#smcSweepRow small{display:block}
+#smcSweepRow #smcSweep{opacity:1;position:static;flex:none;width:19px;height:19px;margin:2px 0 0;accent-color:#bca1fa}
+#goldExample .smcChart text{font-family:Inter,sans-serif;font-weight:650}
+@media(max-width:1080px){
+ #gold #smcTypes button{flex-direction:column;gap:1px}
+}
+@media(max-width:700px){
+ .quickGold{display:grid;grid-template-columns:1fr 1fr .74fr 1fr}
+ #gold .quickGold button{padding:6px 2px;white-space:nowrap}
+ #smcTypes{gap:5px}
+ #gold #smcTypes button{padding:7px 1px;font-size:13px}
+ #gold #smcTypes small,.smcFrames span{font-size:12px}
+ #gold .goldTitle h3{font-size:16px}
+ .goldGrid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:365px){
+ #gold #smcTypes button,#gold .quickGold button{font-size:11.5px}
+ .smcFrames span,#gold #smcTypes small{font-size:11px}
+}

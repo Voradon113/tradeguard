@@ -2,12 +2,16 @@
 function goldChecklist({change}) {
   const $=id=>document.getElementById(id);
   const types=["W2 / M2","W3 / M3","Order Block","Engulfing","Day Sweep","Break & Retest","FVG","Classic Divergence","Hidden Divergence","SMT · Gold / Silver"];
+  const smcStart=types.length;
+  const smcReady=typeof SmcSetups!=="undefined";
+  if(smcReady)types.push(...SmcSetups.names.map(n=>"SMC "+n));
+  else $("quickSmc").hidden=$("smcTypes").hidden=true;
   const frames=["M1","M5","M15","M30","H1","H4","D1"];
   const title=(k,s)=>k<2?(s?"M":"W")+(k+2):types[k];
   function label(t) {
     if(!t || !Number.isInteger(t.k) || !types[t.k] || ![0,1].includes(t.s) || !frames.includes(t.tf))return "";
     const name=t.k===9?"SMT · "+(t.silver?"XAG":"XAU")+" Sweep":title(t.k,t.s);
-    return name+" · "+(t.s?"SELL":"BUY")+" · "+t.tf+(t.k===0&&t.five?" · 1–5":"");
+    return name+" · "+(t.s?"SELL":"BUY")+" · "+t.tf+(t.k===0&&t.five?" · 1–5":"")+(t.k>=smcStart&&t.sweep?" · Sweep":"");
   }
   function divergence(k,s,reverse) {
     const smt=k===9, hidden=k===8;
@@ -209,34 +213,56 @@ function goldChecklist({change}) {
   let k=0,s=0,day,days,stopped,priorCount,priorSetup;
   const tf=$("goldTF"), body=$("goldBody"), buttons=[];
   const silver=$("smtLead");
-  const draft=()=>({k,s,tf:tf.value,...(k===0?{five:true}:{}),...(k===9?{silver:silver.value==="XAG"}:{})});
+  const sweep=$("smcSweep"),isSmc=()=>k>=smcStart;
+  const draft=()=>({k,s,tf:tf.value,...(k===0?{five:true}:{}),...(k===9?{silver:silver.value==="XAG"}:{}),...(isSmc()?{sweep:sweep.checked}:{})});
   silver.onchange=display;
+  function stats(){
+    const current=label(draft());
+    const seen=Object.values(days).flatMap(d=>d.trades).filter(t=>label(t.setup)===current);
+    $("goldStats").textContent=isSmc()?SmcSetups.stats(seen):"เคยบันทึกท่านี้ในกรอบเวลานี้ "+seen.length+" ไม้";
+  }
+  sweep.onchange=()=>{
+    $("setupName").textContent=label(draft());
+    stats();
+    progress();
+  };
   const press=(el,on)=>el.setAttribute("aria-pressed",String(on));
   function progress(){
     const checked=$("goldSteps").querySelectorAll(":checked").length;
     const boxes=$("goldSteps").querySelectorAll("input");
     $("goldExample").querySelectorAll(".rulePin").forEach((pin,i)=>pin.classList.toggle("seen",boxes[i].checked));
-    $("goldCount").textContent=k===0?(checked-Number(boxes[5].checked))+" / 5"+(boxes[5].checked?" · SL ✓":""):checked+" / 4";
+    $("goldCount").textContent=k===0?(checked-Number(boxes[5].checked))+" / 5"+(boxes[5].checked?" · SL ✓":""):checked+" / "+boxes.length;
     $("useSetup").disabled=stopped||checked!==boxes.length;
     $("useSetup").textContent=stopped?"จบวันแล้ว · ดูภาพได้":label(day.setup)===label(draft())?"ยืนยันแล้ว ✓":"ยืนยันสำหรับไม้นี้";
     $("clearSetup").hidden=stopped||!label(day.setup);
   }
   function display(){
     $("smtControl").hidden=k!==9;
-    const info=k>=7?divergence(k,s,draft().silver):content(k,s);
+    const smc=isSmc()?SmcSetups.lesson(k-smcStart,s):null;
+    $("smcGuide").hidden=$("smcSweepRow").hidden=!smc;
+    press($("quickSmc"),!!smc&&!body.hidden);
+    if(smc){
+      sweep.disabled=stopped;
+      const saved=day.setup;
+      sweep.checked=!!(saved?.k===k && saved.s===s && saved.tf===tf.value && saved.sweep);
+      $("smcSweepText").textContent=s?"ราคาแทงเหนือยอดเดิมแล้วปิดกลับลงมา":"ราคาแทงใต้ฐานเดิมแล้วปิดกลับขึ้นมา";
+      $("smcNote").textContent=smc.note;
+      $("smcCredit").textContent="แนวคิดจาก SMC Flipping Market · Aomsin Investor หน้า "+smc.pages;
+    }
+    const info=smc?null:k>=7?divergence(k,s,draft().silver):content(k,s);
     for(const opt of tf.options)opt.disabled=k===3&&frames.indexOf(opt.value)<2;
     if(k===3&&frames.indexOf(tf.value)<2)tf.value="M15";
     buttons.forEach((btn,i)=>press(btn,i===k));
     press($("sideBuy"),!s);press($("sideSell"),!!s);
     $("setupName").textContent=label(draft());
     $("setupName").style.color=s?"var(--red)":"var(--green)";
-    $("goldExample").innerHTML=k===0?fiveChart(s):k>=7?compareChart(k,s,draft().silver):example(k,s);
-    $("goldCaption").textContent=k===0?"กฎของฉัน 1–5 · รอแท่งปิดยืนยันที่จุด 5 ก่อนพิจารณา "+(s?"Sell":"Buy")+" · ตัวอย่าง SL "+(s?"เหนือยอดย่อย":"ใต้ฐานย่อย")+" ที่จุด 5 · TP 2R":info[0];
-    $("goldInvalid").textContent=k===0?"ถ้าไม่มี Retest ให้ข้ามไม้ · เลือก SL จากโครงสร้างก่อนคำนวณขนาดไม้":info[4];
-    const seen=Object.values(days).flatMap(d=>d.trades).filter(t=>label(t.setup)===label(draft()));
-    $("goldStats").textContent="เคยบันทึกท่านี้ในกรอบเวลานี้ "+seen.length+" ไม้";
+    $("goldExample").innerHTML=smc?SmcSetups.diagram(k-smcStart,s):k===0?fiveChart(s):k>=7?compareChart(k,s,draft().silver):example(k,s);
+    $("goldCaption").textContent=smc?smc.caption:k===0?"กฎของฉัน 1–5 · รอแท่งปิดยืนยันที่จุด 5 ก่อนพิจารณา "+(s?"Sell":"Buy")+" · ตัวอย่าง SL "+(s?"เหนือยอดย่อย":"ใต้ฐานย่อย")+" ที่จุด 5 · TP 2R":info[0];
+    $("goldInvalid").textContent=smc?smc.invalid:k===0?"ถ้าไม่มี Retest ให้ข้ามไม้ · เลือก SL จากโครงสร้างก่อนคำนวณขนาดไม้":info[4];
+    stats();
     const plan=day.plan, cap=RiskPlan.firmOf(plan)==="ftmo"?RiskPlan.goldLots(plan)+" lot":plan.contracts+" MGC";
-    const steps=[...(k===0?fiveSteps(s):info.slice(1,4)),"กำหนด SL แล้ว เสี่ยงไม่เกิน $"+plan.risk+" · ไม่เกิน "+cap+" · R:R อย่างน้อย 1:"+plan.rr];
+    const pattern=smc?[...smc.steps,"เช็กข่าวและสเปรดแล้ว ระบุเป้าที่โซนฝั่งตรงข้ามที่ยังไม่ถูกทดสอบ"]:k===0?fiveSteps(s):info.slice(1,4);
+    const steps=[...pattern,"กำหนด SL แล้ว เสี่ยงไม่เกิน $"+plan.risk+" · ไม่เกิน "+cap+" · R:R อย่างน้อย 1:"+plan.rr];
     $("goldSteps").replaceChildren();
     steps.forEach((text,i)=>{
       const row=document.createElement("label"), box=document.createElement("input");
@@ -250,38 +276,55 @@ function goldChecklist({change}) {
         progress();
       };
       row.append(box);
-      if(k===0){const badge=document.createElement("b");badge.className="ruleNo";badge.textContent=i===5?"SL":i+1;row.append(badge);}
+      if(k===0||(smc&&i<3)){const badge=document.createElement("b");badge.className="ruleNo";badge.textContent=i===5?"SL":i+1;row.append(badge);}
       row.append(document.createTextNode(text));$("goldSteps").append(row);
     });
     progress();
   }
   function expand(on) {
     body.hidden=!on;
+    press($("quickSmc"),on&&isSmc());
     $("openGold").setAttribute("aria-expanded",String(on));
     $("openGold").textContent=on?"ย่อภาพ ▴":"ดูทุกท่า ▾";
     if(on)display();
   }
   types.forEach((name,i)=>{
     const b=document.createElement("button");b.textContent=name;b.onclick=()=>{if(k!==i){k=i;display();}};
-    buttons.push(b);$("goldTypes").append(b);
+    buttons.push(b);
+    if(i>=smcStart){
+      const desc=document.createElement("small");
+      b.textContent=SmcSetups.names[i-smcStart];desc.textContent=SmcSetups.subtitles[i-smcStart];
+      b.append(desc);$("smcTypes").append(b);
+    }else $("goldTypes").append(b);
   });
   $("openGold").onclick=()=>expand(body.hidden);
   $("quickBuy").onclick=()=>{k=0;s=0;expand(true);};
   $("quickSell").onclick=()=>{k=0;s=1;expand(true);};
+  function openSmc(){
+    if(!smcReady||!day)return;
+    if(!isSmc()){k=smcStart;expand(true);}
+    else if(body.hidden)expand(true);
+    requestAnimationFrame(()=>$("smcTypes").scrollIntoView({block:"start"}));
+  }
+  $("quickSmc").onclick=openSmc;
+  window.addEventListener("hashchange",()=>{if(location.hash==="#smc")openSmc();});
   $("sideBuy").onclick=()=>{if(s){s=0;display();}};
   $("sideSell").onclick=()=>{if(!s){s=1;display();}};
   tf.onchange=display;
   $("clearSetup").onclick=()=>{if(change(null))display();};
   $("useSetup").onclick=()=>{
-    if(!stopped && $("goldSteps").querySelectorAll(":checked").length===(k===0?6:4) && change(draft()))expand(false);
+    const boxes=$("goldSteps").querySelectorAll("input");
+    if(!stopped && boxes.length && [...boxes].every(b=>b.checked) && change(draft()))expand(false);
   };
   function update(entry,all,done){
+    const initial=!day;
     const changed=day!==entry || stopped!==done || priorCount!==entry.trades.length || priorSetup!==label(entry.setup);
     day=entry;days=all;stopped=done;priorCount=entry.trades.length;priorSetup=label(entry.setup);
     const selected=label(day.setup);
     $("setupSummary").textContent=done?"จบวันแล้ว · เปิดดูภาพทบทวนได้":selected?"✓ ไม้ถัดไป  "+selected:"กฎ 1–5 พร้อมภาพ · เลือก BUY หรือ SELL";
     if(changed && selected){k=entry.setup.k;s=entry.setup.s;tf.value=entry.setup.tf;silver.value=entry.setup.silver?"XAG":"XAU";}
     if(changed && !body.hidden)display();
+    if(initial&&location.hash==="#smc")openSmc();
   }
   return {update,label};
 }
