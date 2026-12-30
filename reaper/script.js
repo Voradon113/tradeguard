@@ -383,7 +383,6 @@ updateChecks()
 calculate()
 savePlan()
 buildRail()
-show(0)
 if(embedded){
   window.ReaperStudy={
     open(i,plan){
@@ -396,10 +395,12 @@ if(embedded){
     },
     index:()=>current
   }
+  const initial=window.frameElement?.dataset
+  window.ReaperStudy.open(Number(initial?.slide)||0,initial?.plan==='true')
   window.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&!pop.open&&!full.open){
       e.preventDefault()
       $('returnToGuard').click()
     }
   })
-}
+}else show(0)

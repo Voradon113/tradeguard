@@ -236,13 +236,14 @@ function goldChecklist({change}) {
   function openLesson(index,plan=false){
     showSlide(index);
     lesson.showModal();
-    const select=()=>viewer.contentWindow.ReaperStudy?.open(slide,plan);
+    // Read these values at script startup. Waiting for every thumbnail to load
+    // would reset a slide or close a quiz the user has already opened.
+    viewer.dataset.slide=String(slide);
+    viewer.dataset.plan=String(plan);
     if(!viewer.hasAttribute("src")){
-      viewer.onload=select;
       const demo=new URLSearchParams(location.search).get("demo")==="1";
-      viewer.src="reaper/index.html?embed=1"+(demo?"&demo=1":"");
-    }else if(viewer.contentWindow.ReaperStudy)select();
-    else viewer.onload=select;
+      viewer.src="reaper/index.html?embed=1&v=2"+(demo?"&demo=1":"");
+    }else viewer.contentWindow.ReaperStudy?.open(slide,plan);
   }
   $("reaperPrev").onclick=()=>showSlide(slide-1);
   $("reaperNext").onclick=()=>showSlide(slide+1);
