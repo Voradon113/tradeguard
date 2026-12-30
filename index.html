@@ -12,9 +12,10 @@
   <script src="supabase.js" defer></script>
   <script src="cloud.js" defer></script>
   <script src="performance.js?v=5" defer></script>
-  <link rel="stylesheet" href="setups.css?v=16">
+  <link rel="stylesheet" href="setups.css?v=17">
   <script src="smc.js?v=1" defer></script>
-  <script src="setups.js?v=16" defer></script>
+  <script src="reaper/data.js?v=1" defer></script>
+  <script src="setups.js?v=17" defer></script>
   <link rel="stylesheet" href="market.css?v=13">
   <script src="market.js?v=17" defer></script>
   <link rel="stylesheet" href="sizing.css?v=11">
@@ -130,15 +131,41 @@
           <button id="quickBuy" class="buyGold">W2 · BUY</button>
           <button id="quickSell" class="sellGold">M2 · SELL</button>
           <button id="quickSmc" aria-controls="goldBody" aria-label="เปิดท่า SMC">SMC</button>
+          <button id="quickReaper" aria-controls="goldBody" aria-label="เปิดท่า Reaper">Reaper</button>
           <button id="openGold" aria-expanded="false" aria-controls="goldBody">ดูทุกท่า ▾</button>
         </div>
       </div>
       <div id="goldBody" hidden>
-        <div id="goldTypes" role="group" aria-label="ประเภทท่าเทรด"></div>
+        <div id="goldTopics" role="group" aria-label="หมวดท่าเทรด">
+          <button data-topic="price"><svg class="icon"><use href="#up"/></svg>รูปแบบราคา <small>7</small></button>
+          <button data-topic="compare"><svg class="icon"><use href="#ratio"/></svg>Divergence / SMT <small>3</small></button>
+          <button data-topic="smc"><svg class="icon"><use href="#target"/></svg>SMC <small>3</small></button>
+          <button data-topic="reaper"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6l5 13 5-11 4 8 6-13"/></svg>Reaper <small>1</small></button>
+        </div>
+        <div id="goldTypes" role="group" aria-label="รูปแบบราคา"></div>
+        <div id="compareTypes" role="group" aria-label="Divergence และ SMT" hidden></div>
         <div id="smcTypes" role="group" aria-label="ท่า SMC"></div>
         <div class="goldGrid">
           <div class="goldArt">
-            <div class="goldControls"><div><button id="sideBuy" class="buyGold">BUY</button><button id="sideSell" class="sellGold">SELL</button></div>
+            <div id="reaperGuide" hidden>
+              <div class="reaperTitle"><strong>Reaper <span>BUY</span></strong><small>XAUUSD · M1 → 5s</small></div>
+              <p>หา Spring แล้วรอราคากลับมากวาดฐานย่อยในกรอบ OB ที่ซ้อนกับ BB</p>
+              <button id="reaperChart" aria-haspopup="dialog" aria-label="ขยายภาพพร้อมคำอธิบาย">
+                <img id="reaperThumb" width="2048" height="1237" alt="">
+                <span><svg class="icon" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></span>
+              </button>
+              <div class="reaperSlider">
+                <button id="reaperPrev" aria-label="ภาพก่อนหน้า"><svg class="icon"><use href="#arrow"/></svg></button>
+                <span aria-live="polite" id="reaperFrame"></span>
+                <button id="reaperNext" aria-label="ภาพถัดไป"><svg class="icon"><use href="#arrow"/></svg></button>
+              </div>
+              <div class="reaperLinks">
+                <button id="openReaperStudy" aria-haspopup="dialog"><svg class="icon"><use href="#journal"/></svg>บทเรียน 10 ภาพ</button>
+                <button id="openReaperCalc" aria-haspopup="dialog"><svg class="icon"><use href="#ratio"/></svg>คำนวณ SL / TP</button>
+              </div>
+              <small>กรณีศึกษาย้อนหลังจาก @nawachai_1 · ภาพ 9–10 วัดผลจากจุดเดียวกัน</small>
+            </div>
+            <div class="goldControls" id="goldControls"><div><button id="sideBuy" class="buyGold">BUY</button><button id="sideSell" class="sellGold">SELL</button></div>
               <select id="goldTF" aria-label="กรอบเวลา"><option>M1</option><option>M5</option><option selected>M15</option><option>M30</option><option>H1</option><option>H4</option><option>D1</option></select>
             </div>
             <label id="smtControl" hidden>คู่ที่กวาดระดับเดิม
@@ -146,7 +173,7 @@
             </label>
             <div id="goldExample"></div>
             <p id="goldCaption"></p>
-            <small>ภาพจำลองเพื่อเทียบรูปแบบ · ไม่มีข้อมูลราคาสด</small>
+            <small id="goldDisclaimer">ภาพจำลองเพื่อเทียบรูปแบบ · ไม่มีข้อมูลราคาสด</small>
             <div id="smcGuide" hidden>
               <div class="smcFrames" aria-label="ตัวอย่างการไล่กรอบเวลา">
                 <span><b>H4</b>ดูทิศหลัก</span><span><b>M15</b>ตีโซน</span><span><b>M5</b>หาโซนย่อย</span><span><b>M1</b>ดูแท่งยืนยัน</span>
@@ -274,6 +301,10 @@
     </footer>
   </main>
 
+  <dialog id="reaperDialog" aria-label="บทเรียน Reaper">
+    <button id="closeReaper" aria-label="ปิดบทเรียนและกลับไปเช็กท่า" title="กลับไปเช็กท่า"><svg class="icon"><use href="#close"/></svg></button>
+    <iframe id="reaperLesson" title="กราฟและแบบฝึก Reaper"></iframe>
+  </dialog>
   <dialog id="guardDialog" aria-labelledby="guardTitle">
     <form id="guardForm">
       <div class="dialog-title"><h2 id="guardTitle">ฝึกวินัย · 1 ไม้วันนี้</h2><button type="button" class="close" aria-label="ปิด"><svg class="icon"><use href="#close"/></svg></button></div>

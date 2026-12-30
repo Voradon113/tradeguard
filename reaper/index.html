@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark"><meta name="description" content="อ่านกราฟ XAUUSD ตามตัวอย่าง Reaper 10 ภาพ พร้อมเช็กลิสต์และเครื่องมือวัดความเสี่ยง"><title>TradeGuard • Reaper</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=1">
+<script src="data.js?v=1" defer></script>
+<script src="script.js?v=1" defer></script>
+</head>
+<body>
+<header><div class="wrap nav">
+<a class="brand" href="../#reaper" id="returnToGuard" title="กลับไปเช็กท่า Reaper ใน TradeGuard"><img src="../assets/mark.svg" width="32" height="36" alt="">TradeGuard<span class="tag">REAPER</span></a>
+<nav aria-label="หน้าหลัก"><button id="studyTab" aria-pressed="true"><i data-i="slides"></i>อ่านกราฟ</button><button id="planTab" aria-pressed="false"><i data-i="list"></i>ฝึกวางแผน <span id="count">0/6</span></button></nav>
+<button id="dictionary" class="plain" title="คำศัพท์ในกราฟ"><i data-i="book"></i>คำศัพท์</button>
+</div></header>
+<main class="wrap">
+<article id="study">
+<div class="topline">
+<div><h1>จุดกลับตัวแบบ Reaper <span class="buy">BUY</span></h1><p>หา Spring บน M1 <b>→</b> ตรวจการพลิกโซนบน 5s <b>→</b> รอย่อกวาด LQ เข้าส่วนซ้อนของ OB กับ BB</p></div>
+<button id="summary" class="outline"><i data-i="flow"></i>สรุปทั้ง 10 ภาพ</button>
+</div>
+<div class="workspace">
+<section class="screen card">
+ <div class="chartbar">
+  <div class="pair"><span class="coin"><i data-i="gold"></i></span><strong>XAUUSD</strong><span class="venue">OANDA</span><span id="tf"></span></div>
+  <div class="tools">
+   <button id="blind" title="เลื่อนม่านบังราคาอนาคต" aria-pressed="false"><i data-i="mask"></i><span>บังด้านขวา</span></button>
+   <button id="focus" title="ซูมบริเวณสำคัญ" aria-pressed="false"><i data-i="target"></i><span>ซูมจุดสำคัญ</span></button>
+   <button id="expand" title="ขยายเต็มหน้าต่าง" aria-label="ขยายเต็มหน้าต่าง"><i data-i="expand"></i></button>
+  </div>
+ </div>
+ <div class="canvas"><div id="board" class="board">
+   <img id="photo" draggable="false" alt="">
+   <div id="box" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+   <div id="cover" hidden></div>
+   <div id="shutter" hidden tabindex="0" role="slider" aria-label="ตำแหน่งม่านฝึก" aria-valuemin="4" aria-valuemax="99"><i data-i="leftright"></i></div>
+ </div></div>
+ <div class="legend"><span id="file"></span><span id="hintText">แตะกราฟเพื่อขยาย</span></div>
+</section>
+<aside class="story">
+ <div class="storytop"><span class="chapter"><i data-i="layers"></i><span id="phase"></span></span><span class="index"><strong id="current"></strong> / 10</span></div>
+ <div class="progress" id="progress"></div>
+ <div class="words" aria-live="polite">
+ <h2 id="heading"></h2>
+ <p id="intro"></p>
+ <div class="detail">
+ <div class="detailTitle"><i data-i="target"></i><strong id="focusTitle"></strong></div>
+ <div id="key"></div>
+ <p id="note"></p></div>
+ </div>
+ <div id="tags" aria-label="เปิดความหมายคำศัพท์"></div>
+ <div class="storytail">
+ <button id="quiz" class="quiz"><i data-i="question"></i><span class="qwrap"><span class="qline">ลองตอบก่อนดูต่อ <span id="quizStatus"></span></span><span id="questionText"></span></span><i data-i="right"></i></button>
+ <div class="stepButtons"><button id="prev" aria-label="ภาพก่อนหน้า" title="ภาพก่อนหน้า"><i data-i="left"></i></button>
+ <button id="next"><span id="nextLabel">ภาพถัดไป</span><i data-i="arrow"></i></button></div>
+ </div>
+</aside>
+</div>
+<div class="striphead"><h2>ลำดับภาพ <span>01 – 10</span></h2><div class="shortcut"><kbd>←</kbd><kbd>→</kbd> เปลี่ยนภาพ<span class="sep"></span><span id="quizCount">ตอบแล้ว 0/10</span></div><button id="unlock" class="plain"><i data-i="lock"></i><span>เปิดภาพผลลัพธ์</span></button></div>
+<div class="rail" id="rail"></div>
+</article>
+<article id="plan" hidden>
+<div class="topline"><div><h1>ฝึกวางแผน Reaper <span class="buy">BUY</span></h1><p>ใช้ทดลองคำนวณและจดแผนส่วนตัว เมื่อต้องการบันทึกท่าสำหรับไม้นี้ ให้กลับไปยืนยันที่หน้า TradeGuard</p></div>
+<div class="actions"><button id="clearPlan" class="outline"><i data-i="refresh"></i>เริ่มใหม่</button><button class="primary" id="export"><i data-i="save"></i>บันทึกแผน</button></div></div>
+<div class="planGrid">
+ <section class="card listCard">
+ <div class="sectionHeading"><div><div class="over">REAPER CHECKLIST</div><h2>เห็นครบตามตัวอย่างหรือยัง</h2></div><span id="done">0 / 6</span></div>
+ <div id="checkProgress" class="progress"></div>
+ <div id="checklist"></div>
+ <div class="checkNote" id="checkNote" role="status"></div>
+ <label for="journal">บันทึกแผนและจุดที่ต้องยกเลิก</label>
+ <textarea id="journal" rows="2" maxlength="1800" placeholder="เช่น โซนอยู่ตรงไหน ราคาแบบใดจะทำให้แผนนี้หมดอายุ"></textarea>
+ </section>
+ <section class="card calc">
+  <div class="sectionHeading"><div><div class="over">RISK / REWARD</div><h2>ถ้าถึง SL จะเสียเท่าไร</h2></div><i data-i="calc"></i></div>
+  <div class="samples"><span>โหลดราคา</span><button data-prices="9">ภาพ 9</button><button data-prices="10">ภาพ 10</button><button data-prices="0">ล้างราคา</button></div>
+  <div id="sourceStatus" class="hint" hidden></div>
+  <div class="fields">
+  <label>ราคาเข้า<input id="entry" placeholder="Entry" inputmode="decimal" autocomplete="off"></label>
+  <label>จุดตัดขาดทุน<input id="sl" placeholder="SL" inputmode="decimal" autocomplete="off"></label>
+  <label>เป้าหมาย<input id="tp" placeholder="TP" inputmode="decimal" autocomplete="off"></label>
+  </div>
+  <div class="metrics"><div><small>ระยะถึง SL</small><b id="riskDist">—</b></div><div><small>ระยะถึง TP</small><b id="gainDist">—</b></div><div><small>R:R ก่อนต้นทุน</small><b id="ratio">—</b></div></div>
+  <div id="riskMsg" class="hint" role="status"></div>
+  <div class="line"></div>
+  <div class="fieldtitle"><strong>แปลงเป็นเงิน USD</strong><button id="tickInfo" class="plain"><i data-i="info"></i>ดูค่า Tick ที่ไหน</button></div>
+  <div class="fields double">
+  <label>ขนาดไม้ (ล็อต)<input id="lots" inputmode="decimal" placeholder="จำนวนล็อต"></label>
+  <label>ขนาด 1 Tick<input id="tick" inputmode="decimal" placeholder="หน่วยราคา"></label>
+  <label>USD / Tick ต่อ 1 ล็อต<input id="value" inputmode="decimal" placeholder="มูลค่า Tick"></label>
+  <label>ต้นทุนรวมทั้งไม้ (USD)<input id="fee" inputmode="decimal" placeholder="0"></label>
+  </div>
+  <div class="money"><div><small>ขาดทุนที่ SL</small><b id="loss">—</b></div><div><small>ผลสุทธิที่ TP</small><b id="profit">—</b></div></div>
+  <div id="moneyMsg" class="hint" role="status"></div>
+ </section>
+</div>
+<div class="planFoot"><span id="saved"></span><button id="studyBack" class="plain"><i data-i="left"></i>กลับไปอ่านกราฟ</button></div>
+</article>
+<footer><span>กรณีศึกษาย้อนหลังจาก 1.jpg – 10.jpg  ·  ภาพ TradingView / @nawachai_1</span><button id="sources">ที่มาและข้อจำกัด <i data-i="info"></i></button></footer>
+</main>
+<dialog id="pop"><div class="dialogtop"><h2 id="dialogTitle"></h2><button data-close aria-label="ปิด"><i data-i="x"></i></button></div><div id="dialogBody"></div></dialog>
+<dialog id="full"><div class="fullbar"><strong id="viewTitle"></strong><div class="tools">
+<button id="zoomOut" title="ย่อ"><i data-i="minus"></i></button><button id="zoomHome" title="ซูมพอดีหน้าจอ">100%</button><button id="zoomIn" title="ขยาย"><i data-i="plus"></i></button><button id="zoomZone" title="ซูมจุดสำคัญ"><i data-i="target"></i></button><button id="closeFull" aria-label="ปิดภาพขยาย"><i data-i="x"></i></button></div></div>
+<div id="viewport"><img id="zoomImage" draggable="false" alt=""></div><div class="viewfoot"><button id="viewPrev"><i data-i="left"></i>ก่อนหน้า</button><span>เลื่อนล้อเพื่อซูม • ลากเพื่อเลื่อนภาพ</span><button id="viewNext">ถัดไป<i data-i="right"></i></button></div></dialog>
+<div role="status" id="toast" hidden></div>
+</body></html>
