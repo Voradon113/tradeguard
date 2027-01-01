@@ -15,11 +15,13 @@
   <link rel="stylesheet" href="setups.css?v=17">
   <script src="smc.js?v=1" defer></script>
   <script src="reaper/data.js?v=1" defer></script>
-  <script src="setups.js?v=18" defer></script>
+  <script src="setups.js?v=19" defer></script>
   <link rel="stylesheet" href="market.css?v=13">
-  <script src="market.js?v=17" defer></script>
+  <link rel="stylesheet" href="ny.css?v=1">
+  <script src="ny.js?v=1" defer></script>
+  <script src="market.js?v=18" defer></script>
   <link rel="stylesheet" href="sizing.css?v=11">
-  <script src="app.js?v=14" defer></script>
+  <script src="app.js?v=15" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -77,6 +79,26 @@
         <p id="reminder">ตั้งค่าความเสี่ยงก่อนเทรดทุกวัน ห้ามขยาย SL ห้ามเทรดแก้มือ</p>
       </div>
     </section>
+        <section id="nyDesk" class="panel" aria-label="แผน MNQ นิวยอร์ก">
+      <div class="nyRow"><h2>ตลาดที่เทรด</h2><select id="nyMode" aria-label="ตลาดที่เทรด"><option value="MNQ">MNQ · Nasdaq</option><option value="MGC">MGC · ทอง</option></select></div>
+      <div id="nyWork">
+        <div class="nyRow nyStrip"><div><b>อังคาร / พฤหัสฯ · New York</b><p id="nyNext"></p></div><div><b id="nyState"></b><p id="nyClock"></p></div></div>
+        <p>ตามวันเปิดตลาดหุ้นสหรัฐฯ 09:30–16:00 ET รวมช่วงหลังเที่ยงคืนไทย · ปรับเวลาออมแสงอัตโนมัติ ตรวจวันหยุดพิเศษกับตลาดอีกครั้ง</p>
+        <details id="nyLab"><summary>SMT · MNQ × MES <small>อ่านภาพ TopstepX รุ่นทดลอง</small></summary>
+          <p>1. เปิดกราฟแท่งเทียนมาตรฐาน MNQ และ MES ในแท็บเดียวกัน ตั้งทั้งคู่ให้จบเวลาเดียวกันและใช้ M1 หรือ M5 เท่ากัน ปิดเส้นกริด เส้นราคา อินดิเคเตอร์ และป้าย ใช้สีแท่งที่ตัดกับพื้นหลัง</p>
+          <p>2. แชร์เฉพาะแท็บกราฟ แล้วลากกรอบในภาพด้านล่างทีละตลาด เฉพาะบริเวณแท่งเทียน เว้นขอบว่าง รวมแท่งล่าสุดและแท่งก่อนหน้าอย่างน้อย 30 แท่ง (M1) หรือ 16 แท่ง (M5) ห้ามติดแกนราคา</p>
+          <p>3. หากเปลี่ยนซูมหรือเลื่อนกราฟให้เลือกกรอบใหม่ ระบบอ่านพิกเซลบนเครื่อง ไม่บันทึกหรืออัปโหลดภาพ ตรวจเวลาเอง สัญญาณอาจคลาดเคลื่อนหรือหายได้ และไม่ใช่การยืนยันจากข้อมูลราคาโดยตรง</p>
+          <div class="nyRow">
+            <select id="nyTf" aria-label="เวลาของภาพกราฟ"><option value="1">M1</option><option value="5">M5</option></select>
+            <button id="nyStudy">เช็กลิสต์ SMT</button><button id="nyStart">แชร์แท็บกราฟ</button><button id="nyReset" hidden>เลือกกรอบใหม่</button><button id="nyEnd" hidden>หยุดแชร์</button>
+            <label><input type="checkbox" id="nySound" disabled> เสียงเฉพาะช่วงตามแผน</label>
+          </div>
+          <div id="nySignal" role="status">ยังไม่แชร์ภาพ · ไม่มีการเชื่อมบัญชีหรือส่งคำสั่ง</div>
+          <canvas hidden id="nyFrame" width="1" height="1"></canvas>
+          <p>ประเมิน Swing จากช่วงแท่งในภาพทุกประมาณ 0.75 วินาทีเมื่อแท็บทำงาน · เสียงปิดนอกตาราง เปิด TradeGuard ในหน้าต่างที่มองเห็นเพื่อเลี่ยงการพักแท็บ</p>
+        </details>
+      </div>
+    </section>
     <section class="metrics" aria-label="แผนความเสี่ยงวันนี้ ค่าต่อพอร์ต">
       <article class="metric daily">
         <h2><svg class="icon"><use href="#shield"/></svg>ขาดทุนสูงสุดต่อวัน</h2>
@@ -108,25 +130,25 @@
       <div id="sizeOutput" aria-live="polite"><strong id="sizeResult"></strong><div id="calcDetails"></div></div>
       <small id="unitInfo"></small>
     </details>
-    <section id="market" class="panel" aria-label="กราฟทองและเงิน TradingView">
+    <section id="market" class="panel" aria-label="กราฟเปรียบเทียบ TradingView">
       <div class="marketHead">
-        <div><h2><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M3 3v18h18M6 14l4-5 4 3 7-8M16 4h5v5"/></svg>ทอง / เงิน · CFD</h2>
+        <div><h2><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M3 3v18h18M6 14l4-5 4 3 7-8M16 4h5v5"/></svg><span id="marketPair">กราฟคู่</span></h2>
         <p id="marketStatus">รอตรวจสถานะวันนี้</p></div>
         <button id="toggleMarket" disabled aria-expanded="false" aria-controls="marketBody">เปิดกราฟ</button>
       </div>
       <div id="marketBody" hidden>
         <div class="marketTools">
           <div id="markets" role="group" aria-label="เลือกกราฟ"><button value="XAUUSD">ทอง</button><button value="XAGUSD">เงิน</button><button value="both" aria-pressed="true">คู่ SMT</button></div>
-          <div id="periods" role="group" aria-label="กรอบเวลาร่วม"><button value="5">M5</button><button value="15" aria-pressed="true">M15</button><button value="60">H1</button><button value="240">H4</button><button value="D">D1</button></div>
+          <div id="periods" role="group" aria-label="กรอบเวลาร่วม"><button value="1">M1</button><button value="5">M5</button><button value="15" aria-pressed="true">M15</button><button value="60">H1</button><button value="240">H4</button><button value="D">D1</button></div>
         </div>
         <div class="drawingTools"><button id="drawMode" aria-pressed="false">ขยายพื้นที่วาด</button><p>พับแล้วเปิดในแท็บเดิม รูปวาดยังอยู่ · เปลี่ยนเวลาด้วยปุ่มในกราฟเพื่อเก็บเส้น · รีเฟรช ปิดแท็บ จบวัน หรือเปลี่ยนช่วงเวลาร่วมจะล้างรูปวาด</p></div>
         <div id="marketCharts"></div>
-        <p>ราคาอ้างอิง OANDA อาจต่างจากบัญชีจริง · เทียบ SMT ที่เวลาแท่งเดียวกัน การเลื่อนและซูมแต่ละกราฟแยกกัน · เลือก D1 เพื่อดู High/Low ของวันก่อนจากแท่งที่ปิดแล้ว</p>
+        <p id="marketNote">ราคาอ้างอิง OANDA อาจต่างจากบัญชีจริง · เทียบ SMT ที่เวลาแท่งเดียวกัน การเลื่อนและซูมแต่ละกราฟแยกกัน · เลือก D1 เพื่อดู High/Low ของวันก่อนจากแท่งที่ปิดแล้ว</p>
       </div>
     </section>
-    <section id="gold" class="panel" aria-label="เช็กลิสต์ท่าเทรดทองคำ">
+    <section id="gold" class="panel" aria-label="เช็กลิสต์ท่าเทรด">
       <div class="goldHead">
-        <div class="goldLead"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v4m0 7v4M12 2v3m0 8v5m7-12v4m0 8v4"/><rect x="3" y="8" width="4" height="7"/><rect x="10" y="5" width="4" height="8"/><rect x="17" y="10" width="4" height="8"/></svg><div><h2>เช็กลิสต์ท่าเทรดทอง</h2><small id="setupSummary"></small></div></div>
+        <div class="goldLead"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v4m0 7v4M12 2v3m0 8v5m7-12v4m0 8v4"/><rect x="3" y="8" width="4" height="7"/><rect x="10" y="5" width="4" height="8"/><rect x="17" y="10" width="4" height="8"/></svg><div><h2>เช็กลิสต์ท่าเทรด</h2><small id="setupSummary"></small></div></div>
         <div class="quickGold">
           <button id="quickBuy" class="buyGold">W2 · BUY</button>
           <button id="quickSell" class="sellGold">M2 · SELL</button>
@@ -219,7 +241,7 @@
           </label>
           <label class="row">
             <input type="checkbox" name="orderLimits"><span class="box"><svg class="icon"><use href="#check"/></svg></span>
-            <span class="item"><b>Max Trades / Max Contracts</b><small>จำกัดจำนวนครั้งต่อวันและสัญญา /MGC</small></span>
+            <span class="item"><b>Max Trades / Max Contracts</b><small id="contractText">จำกัดจำนวนครั้งต่อวันและสัญญาตามตลาดที่เลือก</small></span>
             <span class="amount"><span id="maxTrades"></span><i>·</i><span id="maxContracts"></span></span>
           </label>
           <label class="row">
@@ -356,12 +378,12 @@
         <div class="calculation"><span>Take Profit ต่อไม้</span><output id="tpPreview"></output></div>
         <label>เป้ากำไรต่อวัน ($)<input name="goal" type="number" inputmode="decimal" step="0.01" min="0.01" required></label>
         <label>Max Trades ต่อวัน<input name="trades" type="number" inputmode="numeric" step="1" min="1" required></label>
-        <label>Max Contracts (/MGC)<input name="contracts" type="number" inputmode="numeric" step="1" min="1" required></label>
+        <label><span id="contractTitle">Max Contracts (/MGC)</span><input name="contracts" type="number" inputmode="numeric" step="1" min="1" required></label>
         <div id="goldField" hidden>เพดาน XAUUSD ต่อไม้<output id="goldLimit"></output></div>
         <label>จำนวนพอร์ตทั้งหมด<input name="accounts" type="number" inputmode="numeric" step="1" min="1" required></label>
       </fieldset>
       <p id="planError" class="error" role="alert" hidden></p>
-      <p class="help fine">สูตรตั้งต้นใช้สัดส่วนที่ต่ำกว่าระหว่างขนาดพอร์ต ÷ 100K กับ DD ÷ $4,000 ปัด MGC ลง ตรวจระยะขาดทุนที่เหลือจริงก่อนเทรด</p>
+      <p class="help fine">สูตรตั้งต้นใช้สัดส่วนที่ต่ำกว่าระหว่างขนาดพอร์ต ÷ 100K กับ DD ÷ $4,000 ปัดจำนวนสัญญาลง ตรวจระยะขาดทุนที่เหลือจริงก่อนเทรด</p>
       <button class="action primary" type="submit" id="savePlan">บันทึกแผน</button>
     </form>
   </dialog>

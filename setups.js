@@ -15,7 +15,7 @@ function goldChecklist({change}) {
   function label(t) {
     if(t?.k===reaperId && t.s===0 && t.tf==="M1")return "Reaper · BUY · M1 → 5s";
     if(!t || !Number.isInteger(t.k) || !types[t.k] || ![0,1].includes(t.s) || !frames.includes(t.tf))return "";
-    const name=t.k===9?"SMT · "+(t.silver?"XAG":"XAU")+" Sweep":title(t.k,t.s);
+    const name=t.k===9?"SMT · "+(t.micro?(t.silver?"MES":"MNQ"):(t.silver?"XAG":"XAU"))+" Sweep":title(t.k,t.s);
     return name+" · "+(t.s?"SELL":"BUY")+" · "+t.tf+(t.k===0&&t.five?" · 1–5":"")+(t.k>=smcStart&&t.sweep?" · Sweep":"");
   }
   function divergence(k,s,reverse) {
@@ -24,6 +24,7 @@ function goldChecklist({change}) {
     const contained=s?"ยอดต่ำลง (LH)":"ฐานสูงขึ้น (HL)";
     const level=s?"High":"Low";
     const confirm=s?"ปิดต่ำกว่าฐานย่อย":"ปิดสูงกว่ายอดย่อย";
+    if(smt && NyDesk.mnq())return ["SMT · MNQ กับ MES เทียบ "+level+" ในกรอบเวลาเดียวกัน","ตรวจเดือนสัญญาและเวลาแท่งของทั้งสองกราฟให้ตรงกัน",(reverse?"MES":"MNQ")+" กวาด "+level+" เดิม แต่อีกตลาดยังไม่กวาด","MNQ "+confirm+" หลังเกิดความต่าง","ยกเลิกเมื่อทั้งคู่กวาดระดับเดิมหรือข้อมูลไม่ตรงเวลา"];
     if(smt) return [
       "SMT · XAUUSD กับ XAGUSD เทียบ "+level+" ของแต่ละคู่ในช่วงเวลาเดียวกัน",
       "ใช้กรอบเวลาเดียวกัน แท่งปิดตรงกัน และแหล่งราคาเดียวกันทั้งสองกราฟ",
@@ -66,7 +67,7 @@ function goldChecklist({change}) {
     };
     let grid='<path d="M10 175H428" stroke="#424457"/>';
     for(const i of [5,13])grid+='<path d="M'+x(i)+' 27V333" stroke="#62667e" stroke-dasharray="3 5"/><text text-anchor="middle" x="'+x(i)+'" y="19" fill="#e5e5f2">'+(i===5?"1":"2")+'</text>';
-    return '<svg viewBox="0 0 438 344" role="img" aria-label="'+divergence(k,s,reverse).slice(0,3).join(' · ')+'">'+grid+panel(0,firstBreak,"XAUUSD","#f7c776",false)+panel(177,!firstBreak,smt?"XAGUSD":"RSI",smt?"#b6d9ff":"#c9a4ff",!smt)+'</svg>';
+    return '<svg viewBox="0 0 438 344" role="img" aria-label="'+divergence(k,s,reverse).slice(0,3).join(' · ')+'">'+grid+panel(0,firstBreak,smt&&NyDesk.mnq()?"MNQ":"XAUUSD","#f7c776",false)+panel(177,!firstBreak,smt?(NyDesk.mnq()?"MES":"XAGUSD"):"RSI",smt?"#b6d9ff":"#c9a4ff",!smt)+'</svg>';
   }
   function content(k,s) {
     const [a,b,dir,outside,inside,prior,now,level,priorDay]=s?
@@ -219,7 +220,7 @@ function goldChecklist({change}) {
   const tf=$("goldTF"), body=$("goldBody"), buttons=[];
   const silver=$("smtLead");
   const sweep=$("smcSweep"),isSmc=()=>topicOf(k)==="smc";
-  const draft=()=>k===reaperId?{k,s:0,tf:"M1"}:({k,s,tf:tf.value,...(k===0?{five:true}:{}),...(k===9?{silver:silver.value==="XAG"}:{}),...(isSmc()?{sweep:sweep.checked}:{})});
+  const draft=()=>k===reaperId?{k,s:0,tf:"M1"}:({k,s,tf:tf.value,...(k===0?{five:true}:{}),...(k===9?{silver:silver.value==="XAG",micro:NyDesk.mnq()}:{}),...(isSmc()?{sweep:sweep.checked}:{})});
   const viewer=$("reaperLesson"), lesson=$("reaperDialog");
   let slide=0;
   function showSlide(index){
@@ -316,7 +317,7 @@ function goldChecklist({change}) {
       $("goldInvalid").textContent=smc?smc.invalid:k===0?"ถ้าไม่มี Retest ให้ข้ามไม้ · เลือก SL จากโครงสร้างก่อนคำนวณขนาดไม้":info[4];
     }
     stats();
-    const plan=day.plan, cap=RiskPlan.firmOf(plan)==="ftmo"?RiskPlan.goldLots(plan)+" lot":plan.contracts+" MGC";
+    const plan=day.plan, cap=RiskPlan.firmOf(plan)==="ftmo"?RiskPlan.goldLots(plan)+" lot":plan.contracts+(NyDesk.mnq()?" MNQ":" MGC");
     const pattern=reaper?ReaperLessons.checks.map(row=>row[1]):smc?[...smc.steps,"เช็กข่าวและสเปรดแล้ว ระบุเป้าที่โซนฝั่งตรงข้ามที่ยังไม่ถูกทดสอบ"]:k===0?fiveSteps(s):info.slice(1,4);
     const steps=[...pattern,"กำหนด SL แล้ว เสี่ยงไม่เกิน $"+plan.risk+" · ไม่เกิน "+cap+" · R:R อย่างน้อย 1:"+plan.rr];
     $("goldSteps").replaceChildren();
@@ -391,9 +392,19 @@ function goldChecklist({change}) {
     const boxes=$("goldSteps").querySelectorAll("input");
     if(!stopped && boxes.length && [...boxes].every(b=>b.checked) && change(draft()))expand(false);
   };
+  $("nyStudy").onclick=()=>{
+    k=9;tf.value="M"+$("nyTf").value;expand(true);
+    $("gold").scrollIntoView({block:"start"});
+  };
+  let lastMode;
   function update(entry,all,done){
+    const modeChanged=lastMode!==NyDesk.mnq();
+    lastMode=NyDesk.mnq();
+    buttons[9].textContent=lastMode?"SMT · MNQ / MES":"SMT · Gold / Silver";
+    silver.options[0].textContent=lastMode?"MNQ · Nasdaq":"ทอง · XAUUSD";
+    silver.options[1].textContent=lastMode?"MES · S&P 500":"เงิน · XAGUSD";
     const initial=!day;
-    const changed=day!==entry || stopped!==done || priorCount!==entry.trades.length || priorSetup!==label(entry.setup);
+    const changed=modeChanged||day!==entry || stopped!==done || priorCount!==entry.trades.length || priorSetup!==label(entry.setup);
     day=entry;days=all;stopped=done;priorCount=entry.trades.length;priorSetup=label(entry.setup);
     const selected=label(day.setup);
     const summary=(2+Number(smcReady)+Number(reaperReady))+" หมวด · "+(types.length+Number(reaperReady))+" ท่า พร้อมภาพและเช็กลิสต์";

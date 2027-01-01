@@ -114,23 +114,27 @@
       return true;
     }
   });
+  NyDesk.bind(()=>{if(day&&!blocked)render()});
+  const contract=()=>NyDesk.mnq()?"MNQ":"MGC";
+  const originalUnits=$("unitCalc").innerHTML;
   let sizingKey="", suggestedRisk=0;
   function calculateSize(){
-    const p=day.plan,cfd=R.firmOf(p)==="ftmo",tick=cfd?1:10;
+    const p=day.plan,cfd=R.firmOf(p)==="ftmo",micro=!cfd&&NyDesk.mnq(),tick=cfd?1:micro?25:10;
     const cap=cfd?R.cents(Number(R.goldLots(p))):p.contracts;
-    const qty=n=>cfd?(n/100).toFixed(2)+" lot":n+" MGC";
-    const key=[session.key,R.label(p),p.risk,cap,p.rr,day.trades.length].join("/");
+    const qty=n=>cfd?(n/100).toFixed(2)+" lot":n+" "+contract();
+    const key=[session.key,contract(),R.label(p),p.risk,cap,p.rr,day.trades.length].join("/");
     if(key!==sizingKey){
       sizingKey=key;
+      $("unitCalc").innerHTML=micro?'<option value="price">ราคา SL</option><option value="25">Tick × 0.25</option><option value="100">ระยะจุด MNQ</option>':originalUnits;
       $("budgetCalc").value=p.risk;
       $("entryCalc").value=$("slCalc").value="";
       $("unitCalc").value="price";
       $("sideCalc").value="Buy";
     }
-    set("sizeCap",(cfd?"XAUUSD":"ทอง Futures")+" · ไม่เกิน "+qty(cap)+" · "+money(p.risk)+" / ไม้");
-    set("unitInfo",(cfd?"สมมติ 1 lot = 100 oz · ขั้นต่ำและขั้นเพิ่ม 0.01 lot · ตรวจสเปกกับโบรกเกอร์":"MGC = 10 oz · 1 tick = $0.10 ต่อ oz = $1 ต่อสัญญา")+" · ต่อพอร์ต • TP ตามระยะราคา ก่อนค่าใช้จ่าย • ขาดทุนจริงอาจเกินงบ");
+    set("sizeCap",(cfd?"XAUUSD":micro?"MNQ Futures":"ทอง Futures")+" · ไม่เกิน "+qty(cap)+" · "+money(p.risk)+" / ไม้");
+    set("unitInfo",(cfd?"สมมติ 1 lot = 100 oz · ขั้นต่ำและขั้นเพิ่ม 0.01 lot · ตรวจสเปกกับโบรกเกอร์":micro?"MNQ · 1 จุด = $2 · 1 tick = 0.25 จุด = $0.50 ต่อสัญญา":"MGC = 10 oz · 1 tick = $0.10 ต่อ oz = $1 ต่อสัญญา")+" · ต่อพอร์ต • TP ตามระยะราคา ก่อนค่าใช้จ่าย • ขาดทุนจริงอาจเกินงบ");
     const mode=$("unitCalc").value,dir=$("sideCalc").value==="Buy"?1:-1;
-    set("slLabel",mode==="price"?"ราคา SL":mode==="1"?"จำนวนจุด":mode==="10"?"จำนวน Tick":"ระยะราคา ($)");
+    set("slLabel",mode==="price"?"ราคา SL":mode==="1"?"จำนวนจุด":["10","25"].includes(mode)?"จำนวน Tick":micro?"ระยะจุด":"ระยะราคา ($)");
     $("slCalc").placeholder=mode==="price"?"Stop Loss":"ระยะ";
     suggestedRisk=0;
     function show(title,details="",warn=true){
@@ -142,14 +146,14 @@
     const e=R.cents(entry),dist=mode==="price"?dir*(e-R.cents(sl)):R.cents(sl*Number(mode)/100);
     const stop=e-dir*dist;
     if(dist<=0 || stop<=0)return show(dir===1?"Buy ต้องวาง SL ต่ำกว่าราคาเข้าและมากกว่า 0":"Sell ต้องวาง SL สูงกว่าราคาเข้า");
-    if(e%tick || dist%tick || (["1","10"].includes(mode)&&!Number.isInteger(sl)))return show(cfd?"ระบุจำนวนจุดหรือ Tick เป็นจำนวนเต็ม":"ราคา MGC ต้องตรงขั้น $0.10 และจำนวนจุดหรือ Tick เป็นจำนวนเต็ม");
+    if(e%tick || dist%tick || (["1","10","25"].includes(mode)&&!Number.isInteger(sl)))return show(cfd?"ระบุจำนวนจุดหรือ Tick เป็นจำนวนเต็ม":micro?"ราคา MNQ ต้องตรงขั้น 0.25 จุด และ Tick เป็นจำนวนเต็ม":"ราคา MGC ต้องตรงขั้น $0.10 และจำนวนจุดหรือ Tick เป็นจำนวนเต็ม");
     const targetTicks=Number((BigInt(dist)*BigInt(R.cents(p.rr))+BigInt(100*tick-1))/BigInt(100*tick)),tp=e+dir*targetTicks*tick;
     if(tp<=0 || tp>9999999999)return show("ตรวจราคา TP และ RR อีกครั้ง");
-    const unitRisk=dist*(cfd?1:10),n=Math.min(cap,Math.floor((R.cents(budget)-R.cents(cost))/unitRisk));
-    const line="SL "+number(stop/100)+" · TP "+number(tp/100)+" · ระยะ SL "+money(dist/100,true)+" ("+(cfd?dist+" จุด":dist/10+" ticks")+")";
+    const unitRisk=dist*(cfd?1:micro?2:10),n=Math.min(cap,Math.floor((R.cents(budget)-R.cents(cost))/unitRisk));
+    const line="SL "+number(stop/100)+" · TP "+number(tp/100)+" · ระยะ SL "+(micro?number(dist/100)+" จุด":money(dist/100,true))+" ("+(cfd?dist+" จุด":dist/tick+" ticks")+")";
     if(!n)return show("ข้ามไม้ · "+qty(1)+" เสี่ยง "+money(unitRisk/100,true)+" เกินงบที่เหลือ",line);
     suggestedRisk=unitRisk*n/100;
-    show(qty(n)+" · เสี่ยง "+money(suggestedRisk,true)+" · เป้า "+money(targetTicks*tick*n*(cfd?1:10)/100,true),line+" · RR 1:"+p.rr+(cost?" · กันค่าใช้จ่าย "+money(cost,true):""),false);
+    show(qty(n)+" · เสี่ยง "+money(suggestedRisk,true)+" · เป้า "+money(targetTicks*tick*n*(cfd?1:micro?2:10)/100,true),line+" · RR 1:"+p.rr+(cost?" · กันค่าใช้จ่าย "+money(cost,true):""),false);
   }
   $("sizing").oninput=calculateSize;
   $("unitCalc").onchange=()=>{$("slCalc").value="";calculateSize();};
@@ -163,6 +167,7 @@
   }
   tradeForm.addEventListener("input",previewExit);
   function render() {
+    NyDesk.update(day.plan,["lost","done"].includes(R.phase(day)),session.key);
     calculateSize();
     const p = day.plan, s = R.summarize(day), phase = R.phase(day);
     const stopped = phase === "lost" || phase === "done";
@@ -220,7 +225,7 @@
       document.querySelectorAll("#checks .item b")[1].textContent="กติกาจบวัน";
       document.querySelectorAll("#checks .item small")[1].textContent="ชนะ เท่าทุน หรือแพ้ ก็ไม่เปิดไม้ใหม่";
     }
-    set("maxContracts",R.firmOf(p)==="ftmo"?R.goldLots(p)+" lot":p.contracts+" MGC");
+    set("maxContracts",R.firmOf(p)==="ftmo"?R.goldLots(p)+" lot":p.contracts+" "+contract());
     set("brRisk","SL " + money(p.risk));
     set("brProfit","TP " + profit);
     set("copies",p.accounts+" พอร์ต");
@@ -266,7 +271,7 @@
     if(!sync() || day.guard || day.trades.length || !["waiting","ready"].includes(R.phase(day))) return;
     const p=day.plan;
     set("guardSummary",R.label(p)+" · SL "+money(p.risk)+" · TP "+money(R.takeProfit(p))+" · สูงสุด "+
-      (R.firmOf(p)==="ftmo"?R.goldLots(p)+" lot XAUUSD":p.contracts+" MGC"));
+      (R.firmOf(p)==="ftmo"?R.goldLots(p)+" lot XAUUSD":p.contracts+" "+contract()));
     $("guardForm").reset();
     $("guardDialog").showModal();
   };
@@ -296,7 +301,7 @@
     const rows=[
       ["เพดานขาดทุนส่วนตัว",cfd?"เช็กผลสุทธิรวมสถานะเปิดและค่าใช้จ่าย":"ตรวจระยะห่างจากเส้นขาดทุน EOD ล่าสุด"],
       ["เป้ากำไรส่วนตัว","ถึงเป้าแล้วหยุดตามแผนของวันนี้"],
-      cfd?["XAUUSD · ล็อตสูงสุดต่อไม้","ลดล็อตหากความเสี่ยงเกิน SL ที่ตั้งไว้"]:["จำนวนไม้ / สัญญา","ตรวจเพดาน MGC ตามขั้นของบัญชีจริง"],
+      cfd?["XAUUSD · ล็อตสูงสุดต่อไม้","ลดล็อตหากความเสี่ยงเกิน SL ที่ตั้งไว้"]:["จำนวนไม้ / สัญญา","ตรวจเพดานสัญญาตามขั้นของบัญชีจริง"],
       ["Stop Loss / Take Profit","ตรวจความเสี่ยงรวมของสถานะก่อนส่งคำสั่ง"],
       ["ยืนยันแผนวันนี้","ตรวจค่าบนแพลตฟอร์มทุกพอร์ตก่อนเริ่ม"]
     ];
@@ -334,7 +339,7 @@
     $("goldField").hidden=firm!=="ftmo";
     set("goldLimit",R.goldLots(p)+" lot");
     set("sizeHint",firm==="combine"?"MLL เลื่อนขึ้นตามยอดสิ้นวัน ตรวจเส้นจริงใน TopstepX ระหว่างวัน":firm==="ftmo"?"XAUUSD · สูงสุด "+R.goldLots(p)+" lot ต่อไม้ · ลดได้ตามระยะ SL":
-      (firm==="topstep"?"DD คงที่":"DD เริ่มต้นแบบเลื่อนสิ้นวัน")+" · ปัด MGC ลง");
+      (firm==="topstep"?"DD คงที่":"DD เริ่มต้นแบบเลื่อนสิ้นวัน")+" · ปัดจำนวนสัญญาลง");
     $("rulesLink").href=def.url;
     $("sizes").replaceChildren();
     for (const size of R.sizes(firm)) {
@@ -476,7 +481,7 @@
     } else {
       if(timed)day.ended=true;
       const result=timed?(value>0?"win":value<0?"loss":"flat"):kind;
-      day.trades.push({kind:result,value,...(timed?{timeExit:true,initialRisk:R.cents($("initialRisk").valueAsNumber)}:{}),setup:day.setup||null,note:tradeForm.elements.note.value.trim(),time:new Date().toISOString()});
+      day.trades.push({kind:result,value,...(timed?{timeExit:true,initialRisk:R.cents($("initialRisk").valueAsNumber)}:{}),instrument:R.firmOf(day.plan)==="ftmo"?"XAUUSD":contract(),setup:day.setup||null,note:tradeForm.elements.note.value.trim(),time:new Date().toISOString()});
       day.setup=null;
     }
     $("tradeDialog").close();
@@ -517,6 +522,7 @@
         element(detail,"span",new Date(t.time).toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Bangkok"})+" น. ไทย","history-time");
         if(t.timeExit)element(detail,"small","Time Exit · "+(t.value/t.initialRisk).toFixed(2)+"R · เสี่ยง "+money(t.initialRisk/100,true),"history-time");
         if(t.review)element(detail,"small",daily.description(t.review),"history-time");
+        if(t.instrument)element(detail,"small",t.instrument,"setupTag");
         if (gold.label(t.setup)) element(detail,"small",gold.label(t.setup),"setupTag");
         if (t.note) element(detail,"small",t.note);
         element(item,"b",t.value===null ? "ไม่ระบุยอด" : signed(t.value),t.kind==="win" ? "green" : t.kind==="loss" ? "red" : "");
@@ -525,12 +531,12 @@
     $("historyDialog").showModal();
   };
   $("exportButton").onclick = () => {
-    const rows = [["Trading day","Timestamp UTC","Result","Net USD","SL","TP","RR","PDLL","DD","Accounts","Note","Portfolio USD","Program","Setup","Daily review","SMT","Divergence","FIX","1 SD","Price","GAX","Flip","Max Pain","Call Wall","Put Wall","News","H4","Exit reason","Initial risk USD","Realized R"]];
+    const rows = [["Trading day","Timestamp UTC","Result","Net USD","SL","TP","RR","PDLL","DD","Accounts","Note","Portfolio USD","Program","Setup","Daily review","SMT","Divergence","FIX","1 SD","Price","GAX","Flip","Max Pain","Call Wall","Put Wall","News","H4","Exit reason","Initial risk USD","Realized R","Instrument"]];
     for (const k of sessions().reverse()) {
       const {trades,plan:p} = store.days[k];
       for (const t of trades) {
         const note = /^[=+@\-\t\r]/.test(t.note) ? "'"+t.note : t.note;
-        rows.push([k,t.time,t.kind,t.value===null ? "" : t.value/100,p.risk,R.takeProfit(p),p.rr,p.limit,p.dd,p.accounts,note,R.sizeOf(p)*1000,R.firms[R.firmOf(p)].name,gold.label(t.setup),...daily.csv(t.review),t.timeExit?"Time Exit":"",t.timeExit?t.initialRisk/100:"",t.timeExit?(t.value/t.initialRisk).toFixed(4):""]);
+        rows.push([k,t.time,t.kind,t.value===null ? "" : t.value/100,p.risk,R.takeProfit(p),p.rr,p.limit,p.dd,p.accounts,note,R.sizeOf(p)*1000,R.firms[R.firmOf(p)].name,gold.label(t.setup),...daily.csv(t.review),t.timeExit?"Time Exit":"",t.timeExit?t.initialRisk/100:"",t.timeExit?(t.value/t.initialRisk).toFixed(4):"",t.instrument||""]);
       }
     }
     const csv = rows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\r\n");
@@ -556,7 +562,7 @@
     const firm=R.firmOf({firm:params.get("firm")});
     const size=R.sizeOf({firm,sizeK:Number(params.get("size"))});
     store.plan=R.preset(size,firm==="topstep"?5:1,firm);
-    blocked=false;
+    blocked=false;NyDesk.pause(false);
     sync();
     $("resetDemo").onclick=()=>{
       if(!confirm("ล้างประวัติทดลองทั้งหมด เช็กลิสต์ และการล็อกในแท็บนี้ โดยคงแผนทดลองไว้? ข้อมูลจริงจะไม่เปลี่ยน"))return;
@@ -571,7 +577,7 @@
   }
   const cloud = startCloud(storageKey, (data, locked) => {
     blocked = locked;
-    marketPanel.pause(locked);
+    marketPanel.pause(locked);NyDesk.pause(locked);$("nyDesk").inert=locked;
     for (const id of ["editPlan","sizePicker","sizing","gold","checks","discipline","recordButtons","stopped","historyButton"]) $(id).inert = locked;
     if (data !== undefined) {
       sizingKey="";online = data !== null;

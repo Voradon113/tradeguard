@@ -1,0 +1,17 @@
+#nyDesk{margin-top:var(--gap);padding:18px 22px;background:linear-gradient(125deg,#211d35,#141721);border:1px solid #433856;border-radius:18px}
+#nyDesk h2{font-size:18px}
+.nyRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#nyDesk p{font-size:13px;color:#bcbfd3;margin:5px 0;line-height:1.6}
+.nyStrip{margin:14px 0 8px;padding:12px 15px;background:#10121d;border-radius:12px}
+#nyDesk small,#nyState{color:#ebbd77}
+#nyState.green{color:var(--green)}
+#nyDesk select,#nyDesk button{font:inherit;color:#e2d9ff;font-weight:600;font-size:14px;border:1px solid #544771;background:#302949;border-radius:9px;padding:8px 12px}
+#nyDesk #nyStart{background:#c2abff;color:#151122}
+#nyLab{border-top:1px solid #403952;margin-top:13px}
+#nyLab summary{padding-top:14px;font-weight:700;cursor:pointer}
+#nyLab small{display:inline-block;margin-left:8px;font-weight:500}
+#nyLab .nyRow{margin-top:12px;justify-content:flex-start}
+#nyLab label{font-size:14px}
+#nySignal{margin:12px 0;background:#10121c;padding:10px 14px;color:#e2dbff;border-radius:9px}
+#nyFrame{width:100%;touch-action:none;cursor:crosshair}
+@media(max-width:620px){#nyDesk{padding:14px}#nyDesk .nyStrip{align-items:start;flex-direction:column}.marketTools>div{flex-wrap:wrap}}
