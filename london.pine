@@ -1,0 +1,50 @@
+//@version=6
+indicator("TradeGuard London Sweep", overlay=true, max_labels_count=250)
+string tz = "America/New_York"
+bool onlyPlan = input.bool(true, "Tuesday and Thursday only")
+bool pre = input.bool(false, "Start at 08:30 ET instead of 09:30")
+bool tf = timeframe.isminutes and (timeframe.multiplier == 1 or timeframe.multiplier == 5)
+int minuteET = hour(time,tz)*60 + minute(time,tz)
+int dow = dayofweek(time,tz)
+bool selected = tf and (not onlyPlan or dow == dayofweek.tuesday or dow == dayofweek.thursday)
+bool london = minuteET >= 120 and minuteET < 300
+bool ny = minuteET >= (pre ? 510 : 570) and minuteET < 960
+var float hi = na
+var float lo = na
+var int count = 0
+var bool up = false
+var bool down = false
+var bool highDone = false
+var bool lowDone = false
+if timeframe.change("D") or minuteET < minuteET[1] or time-time[1] >= 86400000
+    hi := na
+    lo := na
+    count := 0
+    up := false
+    down := false
+    highDone := false
+    lowDone := false
+if selected and london
+    hi := na(hi) ? high : math.max(hi,high)
+    lo := na(lo) ? low : math.min(lo,low)
+    count += 1
+bool ready = selected and count*timeframe.multiplier == 180 and minuteET >= 300 and minuteET < 960
+plot(ready ? hi : na,"London High",color=#f07689,style=plot.style_linebr)
+plot(ready ? lo : na,"London Low",color=#28b397,style=plot.style_linebr)
+bool highSweep = false
+bool lowSweep = false
+if ready and ny and barstate.isconfirmed
+    up := up or high > hi
+    down := down or low < lo
+    bool inside = close < hi and close > lo
+    highSweep := inside and up and not highDone
+    lowSweep := inside and down and not lowDone
+    if highSweep
+        highDone := true
+        label.new(bar_index,high,"LDN High",color=#bb3054,textcolor=color.white,style=label.style_label_down,size=size.small)
+    if lowSweep
+        lowDone := true
+        label.new(bar_index,low,"LDN Low",color=#00876a,textcolor=color.white,style=label.style_label_up,size=size.small)
+alertcondition(highSweep,"London High sweep","London High swept and closed inside | {{ticker}} {{interval}}")
+alertcondition(lowSweep,"London Low sweep","London Low swept and closed inside | {{ticker}} {{interval}}")
+alertcondition(highSweep or lowSweep,"London sweep","London sweep | {{ticker}} {{interval}}")
