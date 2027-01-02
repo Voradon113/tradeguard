@@ -8,13 +8,13 @@ const marketPanel=(()=>{
   function setMode(on){
     if(on===micro)return;
     close();micro=on;symbol="both";period=on?"1":"15";
-    const names=on?["MNQ","MES"]:["ทอง","เงิน"];
+    const names=on?[NyDesk.root(),NyDesk.peer()]:["ทอง","เงิน"];
     for(const [i,btn] of [...el("markets").children].entries()){
       if(i<2){btn.value=on?names[i]+"1!":["XAUUSD","XAGUSD"][i];btn.textContent=names[i]}
       btn.setAttribute("aria-pressed",String(i===2));
     }
     for(const btn of el("periods").children)btn.setAttribute("aria-pressed",String(btn.value===period));
-    el("marketPair").textContent=on?"MNQ / MES · CME":"ทอง / เงิน · CFD";
+    el("marketPair").textContent=on?names.join(" / ")+" · CME · สัญญาต่อเนื่อง":"ทอง / เงิน · CFD";
     el("marketNote").textContent=on?"กราฟ TradingView อาจล่าช้า ตรวจราคาสดที่ TopstepX · เครื่องมืออ่านภาพใช้เฉพาะแท็บที่คุณเลือก":note;
   }
   function collapse(){
@@ -54,7 +54,7 @@ const marketPanel=(()=>{
     body.hidden=false;
     toggle.setAttribute("aria-expanded","true");
     toggle.textContent="พับกราฟ";
-    const pairs=symbol==="both"?(micro?["MNQ1!","MES1!"]:["XAUUSD","XAGUSD"]):[symbol];
+    const pairs=symbol==="both"?(micro?[NyDesk.root()+"1!",NyDesk.peer()+"1!"]:["XAUUSD","XAGUSD"]):[symbol];
     charts.classList.toggle("dual",pairs.length===2);
     if(charts.dataset.period!==period){
       charts.replaceChildren();
@@ -79,7 +79,7 @@ const marketPanel=(()=>{
     };
   }
   function update(ready,stopped,demo,key){
-    setMode(NyDesk.mnq());enabled=!stopped;
+    setMode(NyDesk.mnq()?NyDesk.root():false);enabled=!stopped;
     if(!enabled || key!==dayKey || paused)close();
     dayKey=key;
     toggle.disabled=!enabled||paused;

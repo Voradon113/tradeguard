@@ -22,8 +22,21 @@ const NyDesk=(()=>{
   let mode="MNQ",locked=true,stopped=false,cfd=false,change=()=>{},journalKey="";
   const demo=new URLSearchParams(location.search).get("demo")==="1";
   const pref=()=>demo?sessionStorage:localStorage;
-  try{if(pref().getItem("tg:contract")==="MGC")mode="MGC"}catch{}
-  const mnq=()=>!cfd&&mode==="MNQ";
+  try{const v=pref().getItem("tg:contract");if(["NQ","MNQ","MGC"].includes(v))mode=v}catch{}
+  const mnq=()=>!cfd&&mode!=="MGC";
+  const root=()=>cfd?"XAUUSD":mode,peer=()=>mode==="NQ"?"ES":"MES";
+  const month=$("nqMonth"), now=parts(new Date());
+  for(let i=-1;i<=5;i++){
+    const q=Math.floor((now.month-1)/3)+i,y=now.year+Math.floor(q/4),k=(q+4)%4;
+    month.add(new Option(["มี.ค.","มิ.ย.","ก.ย.","ธ.ค."][k]+" "+y,"HMUZ"[k]+y));
+  }
+  const suffix=()=>mnq()?month.value:"";
+  const symbol=()=>root()+suffix();
+  month.onchange=()=>{
+    if(!LondonSweep.switchTo(symbol())){month.value=month.dataset.prev||"";return}
+    month.dataset.prev=month.value;stop();change();
+  };
+  $("nqSize").onclick=()=>{$("sizing").open=true;$("sizing").scrollIntoView({block:"center"});$("entryCalc").focus({preventScroll:true})};
   function clock(){
     const now=new Date(),s=slot(now);
     const on=s.active&&!stopped&&!locked;
@@ -41,6 +54,18 @@ const NyDesk=(()=>{
     $("nyDesk").hidden=cfd;
     $("nyMode").value=mode;
     $("nyWork").hidden=!mnq();
+    if(mnq()){
+      LondonSweep.switchTo(symbol());
+      document.querySelectorAll("[data-nq]").forEach(n=>n.textContent=mode);
+      document.querySelectorAll("[data-es]").forEach(n=>n.textContent=peer());
+      for(const [id,ticker] of [["nqLink",root()],["esLink",peer()]]){
+        const code=ticker+(suffix()||"1!");
+        $(id).textContent=code;
+        $(id).href="https://www.tradingview.com/chart/?symbol="+encodeURIComponent("CME_MINI:"+code)+"&interval="+$("nyTf").value;
+      }
+      $("nqSpec").textContent=symbol()+"  ·  "+(mode==="NQ"?"$20 / จุด   ·   $5 / tick":"$2 / จุด   ·   $0.50 / tick");
+      $("nqPair").textContent="SMT  "+symbol()+" × "+peer()+suffix()+" · 1 tick = 0.25 จุด · ตรวจเดือนกับ TopstepX";
+    }
 
 
     $("contractTitle").textContent="Max Contracts (/"+mode+")";
@@ -49,7 +74,9 @@ const NyDesk=(()=>{
   }
   $("nyMode").onchange=()=>{
     if($("marketCharts").childElementCount&&!confirm("สลับตลาดจะล้างกราฟและรูปวาดในแผงกราฟ ดำเนินการต่อไหม?")){$("nyMode").value=mode;return}
-    mode=$("nyMode").value;
+    const next=$("nyMode").value;
+    if(next!=="MGC"&&!LondonSweep.switchTo(next+month.value)){$("nyMode").value=mode;return}
+    stop();mode=next;
     try{pref().setItem("tg:contract",mode)}catch{}
     change();
   };
@@ -71,7 +98,7 @@ const NyDesk=(()=>{
     }
     const x=read(a),y=read(b);
     if(!x||!y||Math.abs(x.pos-y.pos)>2)return null;
-    const lead=x.delta>=2&&y.delta<=0?"MNQ":y.delta>=2&&x.delta<=0?"MES":null;
+    const lead=x.delta>=2&&y.delta<=0?root():y.delta>=2&&x.delta<=0?peer():null;
     return lead?{lead,low,x,y}:null;
   }
   // Segment the candle silhouettes in a clean chart crop. No screen data is saved.
@@ -115,7 +142,7 @@ const NyDesk=(()=>{
   const say=s=>$("nySignal").textContent=s;
   function reset(){
     regions=[];origin=null;last=candidate="";seen=0;
-    say("ลากกรอบรอบแท่ง MNQ ก่อน แล้วลากรอบ MES");
+    say("ลากกรอบรอบแท่ง "+root()+" ก่อน แล้วลากรอบ "+peer());
   }
   function stop(){
     clearInterval(timer);
@@ -142,7 +169,7 @@ const NyDesk=(()=>{
     const [x,y]=point(e),[u,v]=origin;origin=null;
     if(Math.abs(u-x)<100||Math.abs(v-y)<70)return say("กรอบเล็กไป ลากใหม่ให้เห็นทั้งยอดกับฐาน");
     regions.push([Math.min(u,x),Math.min(v,y),Math.abs(u-x),Math.abs(v-y)]);
-    if(regions.length===1)say("ต่อไปลากกรอบ MES ให้จบที่แท่งเดียวกับ MNQ");
+    if(regions.length===1)say("ต่อไปลากกรอบ "+peer()+" ให้จบที่แท่งเดียวกับ "+root());
     draw();
   };
   function draw(){
@@ -156,7 +183,7 @@ const NyDesk=(()=>{
     ctx.font="bold "+Math.max(16,canvas.width/80)+"px sans-serif";
     regions.forEach((r,i)=>{
       ctx.strokeStyle=ctx.fillStyle=i?"#f5c05b":"#59edc9";ctx.strokeRect(...r);
-      ctx.fillText((i?"MES ":"MNQ ")+bars[i].length,r[0]+5,r[1]+26);
+      ctx.fillText((i?peer():root())+" "+bars[i].length,r[0]+5,r[1]+26);
     });
     if(bars.length!==2)return;
     const tf=$("nyTf").value,n=tf==="1"?31:17;
@@ -183,7 +210,7 @@ const NyDesk=(()=>{
   }
   $("nySound").onchange=()=>{if($("nySound").checked){beep??=new AudioContext();beep.resume()}};
   $("nyReset").onclick=reset;$("nyEnd").onclick=stop;
-  $("nyTf").onchange=()=>{if(stream)reset()};
+  $("nyTf").onchange=()=>{if(stream)reset();for(const id of ["nqLink","esLink"])$(id).href=$(id).href.replace(/interval=\d+/,"interval="+$("nyTf").value)};
   $("nyStart").onclick=async()=>{
     if(busy||locked||stopped||!mnq())return;
     if(!navigator.mediaDevices?.getDisplayMedia)return say("ใช้ Chrome หรือ Edge บนคอมพิวเตอร์เพื่อแชร์แท็บ");
@@ -202,5 +229,5 @@ const NyDesk=(()=>{
     finally{busy=false}
   };
   addEventListener("pagehide",stop);
-  return {slot,compare,candles,clean,mnq,update,bind:fn=>change=fn,pause:on=>{locked=on;if(on)stop();clock()}};
+  return {root,peer,symbol,suffix,slot,compare,candles,clean,mnq,update,bind:fn=>change=fn,pause:on=>{locked=on;if(on)stop();clock()}};
 })();

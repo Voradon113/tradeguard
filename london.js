@@ -3,7 +3,7 @@ const LondonSweep=(()=>{
   const el=id=>document.getElementById(id);
   const demo=new URLSearchParams(location.search).get("demo")==="1";
   const storage=()=>demo?sessionStorage:localStorage;
-  const key="tradeguard:london:v1";
+  let key="tradeguard:london:v1",instrument="MNQ";
   const clock=new Intl.DateTimeFormat("en-GB",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
   const parts=d=>Object.fromEntries(clock.formatToParts(d).map(p=>[p.type,p.value]));
   const dateKey=p=>p.year+"-"+p.month+"-"+p.day;
@@ -75,7 +75,7 @@ const LondonSweep=(()=>{
     <label id="ldDateLabel">วันที่นิวยอร์ก<input id="ldDate" type="date"></label>
   </div>
   <div id="ldForm">
-    <p>ใช้แท่งที่ปิดแล้วจาก MNQ สัญญาเดียวกัน · กรอกตามเวลาเปิดแท่ง ET ก่อน 16:00 น.</p>
+    <p>ใช้แท่งที่ปิดแล้วจาก <span data-nq>MNQ</span> สัญญาเดียวกัน · กรอกตามเวลาเปิดแท่ง ET ก่อน 16:00 น.</p>
     <div class="ldGrid"><label>London High<input id="ldH" placeholder="High สูงสุด" type="number" step="0.25"></label><label>London Low<input id="ldL" placeholder="Low ต่ำสุด" type="number" step="0.25"></label></div>
     <div class="ldGrid"><label>เวลา ET<input type="time" id="ldT" value="09:30"></label><label>NY High<input id="ldBH" type="number" step="0.25"></label><label>NY Low<input id="ldBL" type="number" step="0.25"></label><label>NY Close<input id="ldBC" type="number" step="0.25"></label></div>
     <div class="nyRow"><button id="ldAdd">เพิ่มแท่ง / ตรวจผล</button><button id="ldUndo">ลบแท่งล่าสุด</button><button id="ldExample">ลองตัวอย่าง</button><button id="ldClear">เริ่มใหม่</button><button id="ldSave">บันทึกวัน</button></div>
@@ -85,19 +85,19 @@ const LondonSweep=(()=>{
     <details><summary>ประวัติที่บันทึกในเบราว์เซอร์นี้</summary><div id="ldHistory"></div></details>
   </div>
   <div hidden id="ldCsv">
-    <p>เลือก CSV แท่ง MNQ ทั้งวัน มีคอลัมน์ time, high, low, close เวลาเปิดแท่งแบบ Unix หรือ ISO พร้อมเขตเวลา เช่น 2027-01-05T09:30:00-05:00 เลือก M1/M5 ให้ตรงกับไฟล์</p>
+    <p>เลือก CSV แท่ง <span data-nq>MNQ</span> ทั้งวัน มีคอลัมน์ time, high, low, close เวลาเปิดแท่งแบบ Unix หรือ ISO พร้อมเขตเวลา เช่น 2027-01-05T09:30:00-05:00 เลือก M1/M5 ให้ตรงกับไฟล์</p>
     <input id="ldFile" type="file" accept=".csv,text/csv" aria-label="ไฟล์ CSV"><div id="ldStats" role="status"></div>
     <p>คำนวณในเครื่องเฉพาะ อ. และ พฤ. ข้ามวันที่แท่ง London หรือ NY ไม่ครบ รวมวันปิดเร็ว · เปอร์เซ็นต์เป็นความถี่ในตัวอย่าง ไม่ใช่อัตราชนะ</p>
   </div>
   <details><summary>ดูอัตโนมัติบน TradingView · Pine v6</summary>
-    <p>เปิด MNQ M1 หรือ M5 พร้อมข้อมูลนอกเวลาตลาดให้ครบ London วางสคริปต์ใน Pine Editor แล้วเลือก Add to chart ตั้ง Alert สำหรับ London sweep ได้ ข้อมูลที่หน่วงยังคงหน่วงตามต้นทาง ใช้ใน TopstepX โดยตรงไม่ได้</p>
+    <p>เปิด <span data-nq>MNQ</span> M1 หรือ M5 พร้อมข้อมูลนอกเวลาตลาดให้ครบ London วางสคริปต์ใน Pine Editor แล้วเลือก Add to chart ตั้ง Alert สำหรับ London sweep ได้ ข้อมูลที่หน่วงยังคงหน่วงตามต้นทาง ใช้ใน TopstepX โดยตรงไม่ได้</p>
     <button id="ldCopy">คัดลอก Pine Script</button> <a href="london.pine" download>ดาวน์โหลดไฟล์</a>
     <textarea id="ldCode" aria-label="โค้ด Pine" readonly hidden></textarea>
   </details>
   <details><summary>วิธีอ่านและตั้งเตือนบน TopstepX</summary>
     <p>1. หลัง 05:00 ET ทำเครื่องหมายไส้เทียนสูงสุดและต่ำสุดของช่วง London ตามแผนนี้ ตั้ง Create Alert สองระดับใน TopstepX ตรวจด้วยว่าระหว่าง 05:00 ถึงเริ่ม NY เคยผ่านระดับนั้นแล้วหรือยัง</p>
     <p>2. แตะพอดียังไม่นับ ทะลุอย่างน้อย 0.25 จุดแล้วปิดกลับภายในกรอบจึงนับ Sweep จะปิดกลับแท่งเดิมหรือแท่งถัดไปก็ได้ ถ้าทะลุสองด้านในแท่งเดียว ลำดับภายในแท่งไม่ชัด ให้ดู M1 เพิ่ม</p>
-    <p>3. แยกทดสอบว่าหลัง Sweep เกิดการเปลี่ยนโครงสร้าง (MSS) หรือมี SMT กับ MES หรือไม่ การกวาดด้านหนึ่งไม่ยืนยันว่าราคาจะไปถึงอีกด้าน</p>
+    <p>3. แยกทดสอบว่าหลัง Sweep เกิดการเปลี่ยนโครงสร้าง (MSS) หรือมี SMT กับ <span data-es>MES</span> หรือไม่ การกวาดด้านหนึ่งไม่ยืนยันว่าราคาจะไปถึงอีกด้าน</p>
     <p>ส่วนนี้ใช้ราคาที่ป้อนหรือ CSV แยกจากตัวอ่านภาพและสมุดเทรด ไม่ส่งคำสั่งและไม่รับราคาสดอัตโนมัติ</p>
   </details>`;
   const field=id=>el("ld"+id),val=id=>field(id).valueAsNumber;
@@ -252,5 +252,12 @@ const LondonSweep=(()=>{
     catch{code.hidden=false;code.select();button.textContent="กด Ctrl+C"}
   };
   clear();history();
-  return {analyze,parseCSV};
+  function switchTo(next){
+    if(next===instrument)return true;
+    if(bars.length&&!example&&!confirm("สลับสัญญาจะล้างแท่ง London ที่กรอกไว้ในหน้าปัจจุบัน ดำเนินการต่อไหม?"))return false;
+    instrument=next;key="tradeguard:london:v1"+(next==="MNQ"?"":":"+next);
+    run++;field("File").value="";field("Stats").replaceChildren();field("H").value=field("L").value="";
+    clear();history();return true;
+  }
+  return {analyze,parseCSV,switchTo};
 })();

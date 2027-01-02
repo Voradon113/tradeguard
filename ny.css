@@ -15,3 +15,10 @@
 #nySignal{margin:12px 0;background:#10121c;padding:10px 14px;color:#e2dbff;border-radius:9px}
 #nyFrame{width:100%;touch-action:none;cursor:crosshair}
 @media(max-width:620px){#nyDesk{padding:14px}#nyDesk .nyStrip{align-items:start;flex-direction:column}.marketTools>div{flex-wrap:wrap}}
+
+#nqSpec,#nqCompare{color:#72e4c6;font-weight:650;font-variant-numeric:tabular-nums}
+#nqCompare{font-size:14px;margin:10px 0}
+#nyDesk #nqStats{color:#e2dbff}
+#nqMonth{max-width:100%;margin-left:4px}
+#nyDesk .nyStrip>div{min-width:0;overflow-wrap:anywhere}
+#nyDesk a{color:#cfc3ff;text-decoration:underline;text-underline-offset:3px}
